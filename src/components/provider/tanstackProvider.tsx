@@ -9,10 +9,10 @@ export default function Providers({ children }: { children: ReactNode }) {
       new QueryClient({
         defaultOptions: {
           queries: {
-            staleTime: 1000 * 60 * 30, // 30 mins
-            gcTime: 1000 * 60 * 60,
-            refetchOnMount: false,
-            refetchOnWindowFocus: false,
+            staleTime: 1000 * 60, // 1 minute
+            gcTime: 1000 * 60 * 30,
+            refetchOnMount: true,
+            refetchOnWindowFocus: true,
             // Don't hammer the backend on failure
             retry: 1,
             retryDelay: 500,
