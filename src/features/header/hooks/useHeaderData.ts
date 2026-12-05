@@ -11,6 +11,7 @@ import { wishlistApi } from "@/lib/api/wishlist.api";
 import { toast } from "@/store/useToastStore";
 import { cartKeys, cartQueryPolicy } from "@/lib/query/cartQuery";
 import { addressKeys, addressQueryPolicy } from "@/lib/query/addressQuery";
+import { API_CACHE_NAMESPACE } from "@/lib/config/api";
 
 export function useHeaderData() {
   const { user, openModal } = useAuthModal();
@@ -52,12 +53,14 @@ export function useHeaderData() {
   });
 
   const { data: categories = [], isLoading: isCategoriesLoading } = useQuery({
-    queryKey: ["categories-tree"],
+    queryKey: [API_CACHE_NAMESPACE, "categories-tree"],
     queryFn: async () => categoryService.getCategoryTree(),
-    staleTime: 1000 * 60 * 60,
-    gcTime: 1000 * 60 * 60 * 24,
+    staleTime: 1000 * 60 * 5,
+    gcTime: 1000 * 60 * 60,
     placeholderData: [],
     retry: 1,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: true,
   });
 
   useEffect(() => {

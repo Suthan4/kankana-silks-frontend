@@ -4,8 +4,7 @@ import type { Product } from "@/lib/api/product.api";
 import type { Category } from "@/lib/api/category.api";
 import type { HomeSection } from "@/lib/api/home-section.api";
 import type { Banner } from "@/lib/api/banner.api";
-
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+import { API_BASE_URL } from "@/lib/config/api";
 
 export const CATEGORY_PAGE_LIMIT = 12;
 const CATALOG_REVALIDATE_SECONDS = 60;
@@ -106,13 +105,13 @@ async function fetchHome(path: string): Promise<{ data?: unknown }> {
 
 const getCachedHomeSections = unstable_cache(
   () => fetchHome("/home-sections/active"),
-  ["home-sections-active"],
+  ["home-sections-active", API_BASE_URL],
   { revalidate: HOME_REVALIDATE_SECONDS, tags: ["home"] },
 );
 
 const getCachedBanners = unstable_cache(
   () => fetchHome("/banners/active"),
-  ["banners-active"],
+  ["banners-active", API_BASE_URL],
   { revalidate: HOME_REVALIDATE_SECONDS, tags: ["home"] },
 );
 

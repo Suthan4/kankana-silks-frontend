@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { JsonLd, breadcrumbJsonLd, SITE_URL } from "@/lib/seo/json-ld";
 import ShopClient from "@/components/sections/shopClient";
 import { seoPageDescription } from "@/lib/seo/metadata";
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+import { API_BASE_URL } from "@/lib/config/api";
 
 interface Category {
   id: string;
