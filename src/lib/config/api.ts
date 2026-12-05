@@ -30,7 +30,7 @@ if (parsedApiUrl.protocol !== "https:" && parsedApiUrl.hostname !== "localhost")
   throw new Error("NEXT_PUBLIC_API_URL must use HTTPS outside localhost.");
 }
 
-export const API_BASE_URL = `${parsedApiUrl.origin}${parsedApiUrl.pathname.replace(/\\/+$/, "")}`;
+export const API_BASE_URL = `${parsedApiUrl.origin}${parsedApiUrl.pathname.replace(/\/+$/, "")}`;
 
 /**
  * Include this value in client/server cache keys so QA and production data
