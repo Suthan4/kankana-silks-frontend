@@ -69,6 +69,16 @@ export class BaseApiService {
           return Promise.reject(error);
         }
 
+        // Anonymous storefront requests (cart/wishlist before sign-in, etc.)
+        // must not trigger refresh attempts or force-open the sign-in modal.
+        // /auth/me is the one bootstrap request allowed to try the HttpOnly
+        // refresh cookie when the in-memory user state is initially empty.
+        const hasAuthenticatedUser = Boolean(authModalStore.getState().user);
+        const isSessionBootstrap = originalRequest.url?.includes("/auth/me");
+        if (!hasAuthenticatedUser && !isSessionBootstrap) {
+          return Promise.reject(error);
+        }
+
         originalRequest._cookieAuthRetry = true;
         try {
           if (!refreshInFlight) {
