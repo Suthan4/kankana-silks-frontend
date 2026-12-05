@@ -97,7 +97,7 @@
   --color-border: var(--color-warm-gray-200);
   --color-border-strong: var(--color-warm-gray-300);
   --color-focus-ring: var(--color-brand-primary);
-  --color-overlay: rgb(37 22 24 / 0.64);
+  --color-overlay: rgb(255 255 255 / 0.34);
   --color-lightbox-background: #1B1113;
   /* Backward-compatible aliases */
   --color-main-primary: var(--color-brand-primary);
@@ -491,7 +491,7 @@
   --color-border: #493438;
   --color-border-strong: #60484B;
   --color-focus-ring: #E4B8AF;
-  --color-overlay: rgb(12 6 8 / 0.78);
+  --color-overlay: rgb(255 255 255 / 0.34);
   --color-lightbox-background: #10090B;
   --shadow-brand-soft: 0 4px 18px rgb(0 0 0 / 0.22);
   --shadow-brand-card: 0 12px 32px rgb(0 0 0 / 0.28);
