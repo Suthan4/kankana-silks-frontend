@@ -37,6 +37,7 @@ export default function PaymentLogos({ type }: { type: string }) {
         >
           <Image
             src={src}
+            unoptimized
             alt="payment"
             width={36}
             height={20}
