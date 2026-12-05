@@ -1615,3 +1615,90 @@ input[aria-invalid="true"], textarea[aria-invalid="true"], select[aria-invalid="
 .auth-dialog-content textarea {
   font-size: 16px;
 }
+
+
+/* --------------------------------------------------------------------------
+   Premium modal system: neutral white frosted overlays and single-line focus.
+   Scoped to modal layers so product imagery and page surfaces remain unchanged.
+   -------------------------------------------------------------------------- */
+.ios-modal-backdrop,
+.ios-modal-viewport.ios-address-overlay,
+.ios-modal-viewport.ios-return-overlay,
+.ios-modal-viewport.ios-search-overlay,
+.ios-modal-viewport.ios-auth-overlay {
+  background: rgb(255 255 255 / 34%) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(115%);
+  backdrop-filter: blur(12px) saturate(115%);
+}
+
+[data-slot="dialog-overlay"],
+[data-slot="sheet-overlay"] {
+  background: rgb(255 255 255 / 34%) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(115%);
+  backdrop-filter: blur(12px) saturate(115%);
+}
+
+/* Authentication surface: translucent ivory glass with a crisp readable core. */
+.auth-dialog-content {
+  width: min(calc(100vw - 24px), 28rem) !important;
+  max-width: 28rem !important;
+  max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px) !important;
+  border: 1px solid rgb(255 255 255 / 78%) !important;
+  border-radius: 1.5rem !important;
+  background: rgb(255 252 250 / 91%) !important;
+  color: var(--color-warm-gray-900);
+  box-shadow: 0 24px 80px rgb(40 24 24 / 22%), 0 2px 12px rgb(255 255 255 / 55%) inset !important;
+  -webkit-backdrop-filter: blur(24px) saturate(135%);
+  backdrop-filter: blur(24px) saturate(135%);
+}
+
+.auth-dialog-content > div {
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: clamp(1rem, 4vw, 1.75rem);
+}
+
+.auth-dialog-content input:not([type="checkbox"]):not([type="radio"]),
+.auth-dialog-content select,
+.auth-dialog-content textarea {
+  box-sizing: border-box;
+  min-height: 3.25rem;
+  border: 1px solid #d8cec8 !important;
+  border-radius: 0.8rem;
+  background: rgb(255 255 255 / 94%) !important;
+  color: #302927 !important;
+  box-shadow: none !important;
+  outline: none !important;
+  font-size: 16px !important;
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+
+.auth-dialog-content input:not([type="checkbox"]):not([type="radio"]):focus,
+.auth-dialog-content select:focus,
+.auth-dialog-content textarea:focus,
+.auth-dialog-content input:not([type="checkbox"]):not([type="radio"]):focus-visible,
+.auth-dialog-content select:focus-visible,
+.auth-dialog-content textarea:focus-visible {
+  border: 1px solid #8b6b63 !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+@media (max-width: 640px) {
+  .auth-dialog-content {
+    width: calc(100vw - 24px) !important;
+    max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 20px) !important;
+    border-radius: 1.35rem !important;
+  }
+  .auth-dialog-content > div {
+    padding: 1.1rem;
+  }
+}
+
+@media (min-width: 641px) {
+  .auth-dialog-content {
+    width: min(28rem, calc(100vw - 3rem)) !important;
+  }
+}
