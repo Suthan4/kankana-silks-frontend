@@ -85,41 +85,10 @@ export default function CartPage() {
   const [showCourierDropdown, setShowCourierDropdown] = useState(false);
   const courierDropdownRef = useRef<HTMLDivElement>(null);
   const [couponErrorMsg, setCouponErrorMsg] = useState("");
-  const CGST_RATE = 0.025;
-  const SGST_RATE = 0.025;
+  const cgstAmount = 0;
+  const sgstAmount = 0;
+  const gstAmount = 0;
 
-  const { data: addressData, isLoading: isLoadingAddress } = useQuery({
-    queryKey: ["address-default"],
-    queryFn: async () => (await addressApi.getDefaultAddress()).data,
-    enabled: !!user,
-  });
-
-  const {
-    data: cartData,
-    isLoading: isLoadingCartApi,
-    isError: isCartError,
-    error: cartError,
-    refetch: refetchCartApi,
-  } = useQuery({
-    queryKey: cartKeys.user(user?.id),
-    queryFn: async () => (await cartApi.getCart()).data,
-    enabled: !!user,
-    ...cartQueryPolicy,
-  });
-
-  const apiItems = cartData?.items ?? [];
-  const displayItems = useMemo(
-    () => mergeCartLines(user?.id ? apiItems : items),
-    [user?.id, apiItems, items],
-  );
-  // Stock problems are shown beside the affected item and in the checkout CTA.
-  // Avoid an automatic error toast when the customer simply opens the cart.
-  const cartStockValidation = useMemo(
-    () => validateCartForCheckout(displayItems),
-    [displayItems],
-  );
-
-  const deliveryPin = user?.id ? addressData?.pincode : deliveryPincode;
   const totalItems = useMemo(
     () => displayItems.reduce((sum: number, i: any) => sum + i.quantity, 0),
     [displayItems],
@@ -258,10 +227,10 @@ export default function CartPage() {
     return { cgstAmount: cgst, sgstAmount: sgst, gstAmount: cgst + sgst };
   }, [subtotal, discount, shippingCost]);
 
-  const total = useMemo(() => {
-    const taxableAmount = subtotal - discount + shippingCost;
-    return taxableAmount + gstAmount;
-  }, [subtotal, discount, shippingCost, gstAmount]);
+  const total = useMemo(
+    () => Math.max(0, subtotal - discount) + shippingCost,
+    [subtotal, discount, shippingCost],
+  );
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
