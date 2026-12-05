@@ -245,6 +245,37 @@ const OrderSuccessOverlay = () => (
   </div>
 );
 
+// Checkout thumbnail: bypass the Next image optimizer for storefront media URLs.
+function CheckoutProductThumbnail({
+  src,
+  alt,
+}: {
+  src?: string | null;
+  alt: string;
+}) {
+  const [hasError, setHasError] = useState(false);
+
+  if (!src || hasError) {
+    return (
+      <div className="w-full h-full flex items-center justify-center">
+        <ShoppingBag className="w-5 h-5 text-gray-400" aria-hidden="true" />
+      </div>
+    );
+  }
+
+  return (
+    <Image
+      src={src}
+      alt={alt}
+      width={48}
+      height={48}
+      unoptimized
+      onError={() => setHasError(true)}
+      className="w-full h-full object-cover"
+    />
+  );
+}
+
 // ─── Main Component ───────────────────────────────────────────────────────────
 export default function CheckoutClient() {
   const router = useRouter();
@@ -1326,19 +1357,17 @@ export default function CheckoutClient() {
                           </button>
 
                           <div className="w-12 h-12 rounded-lg overflow-hidden bg-gray-100 flex-shrink-0">
-                            {item?.product?.media?.[0]?.url ? (
-                              <Image
-                                src={item.product.media[0].url}
-                                alt={itemName}
-                                width={48}
-                                height={48}
-                                className="w-full h-full object-cover"
-                              />
-                            ) : (
-                              <div className="w-full h-full flex items-center justify-center">
-                                <ShoppingBag className="w-5 h-5 text-gray-400" />
-                              </div>
-                            )}
+                            <CheckoutProductThumbnail
+                              src={
+                                item?.product?.media?.find(
+                                  (media: any) => typeof media?.url === "string" && media.url.trim(),
+                                )?.url ??
+                                item?.product?.images?.[0]?.url ??
+                                item?.product?.imageUrl ??
+                                item?.product?.image
+                              }
+                              alt={itemName}
+                            />
                           </div>
                           <div className="flex-1 min-w-0 pr-6">
                             <p className="font-semibold text-gray-900 text-xs line-clamp-1">
