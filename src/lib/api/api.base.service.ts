@@ -1,7 +1,6 @@
 import { authModalStore } from "@/store/useAuthModalStore";
 import axios, { AxiosError, AxiosInstance } from "axios";
-
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
+import { API_BASE_URL } from "@/lib/config/api";
 
 const isAuthEndpoint = (url?: string): boolean =>
   Boolean(
