@@ -70,7 +70,7 @@ export default function AuthModal() {
       const response = await authService.verifyEmailOtp(email, otp, isNewAccount ? termsAccepted : false);
       const data = response.data?.data;
       if (!data?.accessToken || !data?.user) throw new Error("Sign-in response was incomplete.");
-      setAuth(data.accessToken, data.user, data.refreshToken);
+      setAuth(data);
       queryClient.clear();
       closeModal();
     } catch (err: any) {
