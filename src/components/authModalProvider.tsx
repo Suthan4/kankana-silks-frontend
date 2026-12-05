@@ -26,7 +26,6 @@ export default function AuthModalProvider() {
         const profile = response.data?.data?.user ?? response.data?.data;
         if (profile?.id && profile?.email && profile?.role === "USER") setAuth(profile);
         else setAuthInitialized(true);
-        else setAuthInitialized(true);
       })
       .catch(() => {
         if (active) setAuthInitialized(true);
