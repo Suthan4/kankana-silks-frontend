@@ -1621,14 +1621,17 @@ input[aria-invalid="true"], textarea[aria-invalid="true"], select[aria-invalid="
    Premium modal system: neutral white frosted overlays and single-line focus.
    Scoped to modal layers so product imagery and page surfaces remain unchanged.
    -------------------------------------------------------------------------- */
-.ios-modal-backdrop,
+.ios-modal-backdrop {
+  background: rgb(255 255 255 / 34%) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(115%);
+  backdrop-filter: blur(12px) saturate(115%);
+}
+
 .ios-modal-viewport.ios-address-overlay,
 .ios-modal-viewport.ios-return-overlay,
 .ios-modal-viewport.ios-search-overlay,
 .ios-modal-viewport.ios-auth-overlay {
   background: rgb(255 255 255 / 34%) !important;
-  -webkit-backdrop-filter: blur(12px) saturate(115%);
-  backdrop-filter: blur(12px) saturate(115%);
 }
 
 [data-slot="dialog-overlay"],
@@ -1700,5 +1703,49 @@ input[aria-invalid="true"], textarea[aria-invalid="true"], select[aria-invalid="
 @media (min-width: 641px) {
   .auth-dialog-content {
     width: min(28rem, calc(100vw - 3rem)) !important;
+  }
+}
+
+
+/* Shared dialog and sheet surfaces use the same restrained premium finish. */
+[data-slot="dialog-content"],
+[data-slot="sheet-content"] {
+  border-color: rgb(255 255 255 / 82%);
+  background-color: rgb(255 252 250 / 94%);
+  box-shadow: 0 22px 64px rgb(40 24 24 / 18%), 0 1px 0 rgb(255 255 255 / 75%) inset;
+  -webkit-backdrop-filter: blur(20px) saturate(130%);
+  backdrop-filter: blur(20px) saturate(130%);
+}
+
+[data-slot="dialog-content"] {
+  width: min(calc(100vw - 24px), 42rem);
+  max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+[data-slot="sheet-content"][data-side="bottom"] {
+  max-height: calc(100dvh - env(safe-area-inset-top) - 8px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
+
+.ios-modal-panel {
+  border: 1px solid rgb(255 255 255 / 72%);
+  box-shadow: 0 22px 64px rgb(40 24 24 / 18%), 0 1px 0 rgb(255 255 255 / 60%) inset;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ios-modal-motion,
+  [data-slot="dialog-content"],
+  [data-slot="sheet-content"] {
+    scroll-behavior: auto;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
   }
 }
