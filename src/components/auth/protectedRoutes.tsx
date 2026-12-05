@@ -10,67 +10,36 @@ interface ProtectedRouteProps {
   redirectTo?: string;
 }
 
+const roleHierarchy = { SUPERADMIN: 3, ADMIN: 2, USER: 1 } as const;
+
 export const ProtectedRoute = ({
   children,
   requiredRole,
   redirectTo = "/",
 }: ProtectedRouteProps) => {
   const router = useRouter();
-  const { user, accessToken, openModal } = useAuthModal();
+  const user = useAuthModal((state) => state.user);
+  const isAuthInitialized = useAuthModal((state) => state.isAuthInitialized);
+  const openModal = useAuthModal((state) => state.openModal);
 
   useEffect(() => {
-    // Check if user is authenticated
-    if (!accessToken || !user) {
-      // Store the intended destination
-      if (typeof window !== "undefined") {
-        sessionStorage.setItem("redirectAfterLogin", window.location.pathname);
-      }
+    if (!isAuthInitialized) return;
 
-      // Open login modal
+    if (!user) {
+      sessionStorage.setItem("redirectAfterLogin", window.location.pathname);
       openModal("login");
-
-      // Optionally redirect to home or another page
       router.push(redirectTo);
       return;
     }
 
-    // Check if user has required role
-    if (requiredRole) {
-      const roleHierarchy = {
-        SUPERADMIN: 3,
-        ADMIN: 2,
-        USER: 1,
-      };
-
-      const userRoleLevel = roleHierarchy[user.role];
-      const requiredRoleLevel = roleHierarchy[requiredRole];
-
-      if (userRoleLevel < requiredRoleLevel) {
-        // User doesn't have required permissions
-        router.push(redirectTo);
-      }
+    if (requiredRole && roleHierarchy[user.role] < roleHierarchy[requiredRole]) {
+      router.push(redirectTo);
     }
-  }, [user, accessToken, requiredRole, router, openModal, redirectTo]);
+  }, [user, isAuthInitialized, requiredRole, router, openModal, redirectTo]);
 
-  // Show loading or nothing while checking auth
-  if (!accessToken || !user) {
+  if (!isAuthInitialized || !user) return null;
+  if (requiredRole && roleHierarchy[user.role] < roleHierarchy[requiredRole]) {
     return null;
-  }
-
-  // Check role requirement
-  if (requiredRole) {
-    const roleHierarchy = {
-      SUPERADMIN: 3,
-      ADMIN: 2,
-      USER: 1,
-    };
-
-    const userRoleLevel = roleHierarchy[user.role];
-    const requiredRoleLevel = roleHierarchy[requiredRole];
-
-    if (userRoleLevel < requiredRoleLevel) {
-      return null;
-    }
   }
 
   return <>{children}</>;

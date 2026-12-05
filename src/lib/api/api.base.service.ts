@@ -1,30 +1,21 @@
 import { authModalStore } from "@/store/useAuthModalStore";
-import axios, { AxiosInstance, AxiosError } from "axios";
-import { Mutex } from "async-mutex";
-import { getAccessToken, getRefreshToken } from "../utils/authToken";
+import axios, { AxiosError, AxiosInstance } from "axios";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 
-const getApiBaseUrl = (): string => {
-  const url = API_BASE_URL || "";
-  return url.endsWith("/") ? url.slice(0, -1) : url;
-};
-
-// Shared mutex across all BaseApiService instances to prevent duplicate concurrent refresh requests
-const refreshMutex = new Mutex();
-
-const isAuthEndpoint = (url?: string): boolean => {
-  if (!url) return false;
-  return (
-    url.includes("/auth/login") ||
-    url.includes("/auth/email-otp/send") ||
-    url.includes("/auth/email-otp/verify") ||
-    url.includes("/auth/refresh-token") ||
-    url.includes("/auth/register") ||
-    url.includes("/auth/forgot-password") ||
-    url.includes("/auth/reset-password")
+const isAuthEndpoint = (url?: string): boolean =>
+  Boolean(
+    url &&
+      [
+        "/auth/login",
+        "/auth/email-otp/send",
+        "/auth/email-otp/verify",
+        "/auth/refresh-token",
+        "/auth/register",
+        "/auth/forgot-password",
+        "/auth/reset-password",
+      ].some((endpoint) => url.includes(endpoint)),
   );
-};
 
 export type UserRole = "SUPERADMIN" | "ADMIN" | "USER";
 export interface User {
@@ -36,6 +27,8 @@ export interface User {
   role: UserRole;
 }
 
+let refreshInFlight: Promise<void> | null = null;
+
 export class BaseApiService {
   public api: AxiosInstance;
   private onAuthFailure: () => void;
@@ -44,139 +37,70 @@ export class BaseApiService {
     this.onAuthFailure = onAuthFailure;
     this.api = axios.create({
       baseURL: API_BASE_URL,
-      headers: {
-        "Content-Type": "application/json",
-      },
+      withCredentials: true,
+      headers: { "Content-Type": "application/json" },
     });
-
     this.setupInterceptors();
   }
 
   private setupInterceptors() {
-    const setAuthorizationHeader = (request: any, token: string) => {
-      if (!request.headers) request.headers = {} as any;
-      if (typeof request.headers.set === "function") {
-        request.headers.set("Authorization", `Bearer ${token}`);
-      } else {
-        request.headers.Authorization = `Bearer ${token}`;
+    this.api.interceptors.request.use((config) => {
+      // Cookie authentication: never read or attach Authorization bearer tokens.
+      config.withCredentials = true;
+      if (config.headers) {
+        delete (config.headers as any).Authorization;
+        delete (config.headers as any).authorization;
       }
-    };
+      return config;
+    });
 
-    const getRequestToken = (request: any): string | null => {
-      const value =
-        request?.headers?.get?.("Authorization") ??
-        request?.headers?.Authorization ??
-        request?.headers?.authorization;
-      if (typeof value !== "string") return null;
-      return value.replace(/^Bearer\s+/i, "").trim() || null;
-    };
-
-    // Always attach the latest access token from persisted auth state.
-    this.api.interceptors.request.use(
-      (config) => {
-        const token = getAccessToken();
-        if (token) setAuthorizationHeader(config, token);
-        return config;
-      },
-      (error) => Promise.reject(error),
-    );
-
-    // On 401, refresh once and retry the failed API request. Always release the
-    // mutex: without this, a failed request could lock every subsequent API call.
     this.api.interceptors.response.use(
       (response) => response,
       async (error: AxiosError) => {
-        const originalRequest = error.config as any;
-
+        const originalRequest = error.config as (typeof error.config & {
+          _cookieAuthRetry?: boolean;
+        });
         if (
           error.response?.status !== 401 ||
           !originalRequest ||
+          originalRequest._cookieAuthRetry ||
           isAuthEndpoint(originalRequest.url)
         ) {
           return Promise.reject(error);
         }
 
-        const failedWithToken = getRequestToken(originalRequest);
-        const latestAccessToken = getAccessToken();
-
-        // Another request may already have refreshed the token while this one
-        // was in flight, so reuse that token rather than rotate twice.
-        if (
-          latestAccessToken &&
-          latestAccessToken !== failedWithToken &&
-          !originalRequest._freshTokenRetry
-        ) {
-          originalRequest._freshTokenRetry = true;
-          setAuthorizationHeader(originalRequest, latestAccessToken);
-          return this.api(originalRequest);
-        }
-
-        if (originalRequest._retry || originalRequest._freshTokenRetry) {
-          this.clearAuthAndRedirect();
-          return Promise.reject(error);
-        }
-
-        if (refreshMutex.isLocked()) {
-          await refreshMutex.waitForUnlock();
-
-          const tokenAfterRefresh = getAccessToken();
-          if (tokenAfterRefresh && tokenAfterRefresh !== failedWithToken) {
-            originalRequest._freshTokenRetry = true;
-            setAuthorizationHeader(originalRequest, tokenAfterRefresh);
-            return this.api(originalRequest);
-          }
-
-          if (!getRefreshToken()) this.clearAuthAndRedirect();
-          return Promise.reject(error);
-        }
-
-        originalRequest._retry = true;
-        const release = await refreshMutex.acquire();
-
+        originalRequest._cookieAuthRetry = true;
         try {
-          // Recheck after acquiring the lock in case another request refreshed
-          // the token immediately before we acquired it.
-          const tokenAfterAcquire = getAccessToken();
-          if (tokenAfterAcquire && tokenAfterAcquire !== failedWithToken) {
-            originalRequest._freshTokenRetry = true;
-            setAuthorizationHeader(originalRequest, tokenAfterAcquire);
-            return this.api(originalRequest);
+          if (!refreshInFlight) {
+            refreshInFlight = this.refreshSession().finally(() => {
+              refreshInFlight = null;
+            });
           }
-
-          const refreshToken = getRefreshToken();
-          if (!refreshToken) {
-            this.clearAuthAndRedirect();
-            return Promise.reject(error);
-          }
-
-          const refreshResponse = await this.refreshToken(refreshToken);
-          const tokenPayload = refreshResponse?.data?.data;
-          const newAccessToken = tokenPayload?.accessToken;
-          const newRefreshToken = tokenPayload?.refreshToken;
-
-          if (!newAccessToken || typeof newAccessToken !== "string") {
-            throw new Error("Session refresh did not return a valid access token.");
-          }
-
-          authModalStore
-            .getState()
-            .setTokens(newAccessToken, newRefreshToken ?? refreshToken);
-
-          setAuthorizationHeader(originalRequest, newAccessToken);
+          await refreshInFlight;
           return this.api(originalRequest);
         } catch (refreshError) {
           this.clearAuthAndRedirect();
           return Promise.reject(refreshError);
-        } finally {
-          release();
         }
       },
     );
   }
 
+  private async refreshSession(): Promise<void> {
+    // The refresh cookie is HttpOnly and sent automatically by the browser.
+    // The backend rotates it and returns success without exposing either token.
+    await axios.post(
+      `${(API_BASE_URL || "").replace(/\/$/, "")}/auth/refresh-token`,
+      {},
+      {
+        withCredentials: true,
+        timeout: 10_000,
+        headers: { "Content-Type": "application/json" },
+      },
+    );
+  }
+
   private clearAuthAndRedirect() {
-    // Clear auth state first so every API service's failure handler sees
-    // an unauthenticated session and can open the login modal.
     authModalStore.getState().logout();
     this.onAuthFailure();
   }
@@ -187,7 +111,7 @@ export class BaseApiService {
     firstName: string;
     lastName: string;
     phone: string;
-    termsAccepted:boolean;
+    termsAccepted: boolean;
   }) {
     return this.api.post("/auth/register", data);
   }
@@ -209,33 +133,21 @@ export class BaseApiService {
   }
 
   async logout() {
-    return this.api.post("/auth/logout");
+    try {
+      return await this.api.post("/auth/logout");
+    } finally {
+      this.clearAuthAndRedirect();
+    }
   }
 
   async getProfile() {
     return this.api.get("/auth/me");
   }
 
-  async refreshToken(refreshToken: string) {
-    // Use an independent, bounded request so the refresh flow does not depend
-    // on the normal API interceptor and can never hold the mutex indefinitely.
-    const baseUrl = getApiBaseUrl();
-    return axios.post(
-      `${baseUrl}/auth/refresh-token`,
-      { refreshToken },
-      {
-        timeout: 10_000,
-        headers: { "Content-Type": "application/json" },
-      },
-    );
-  }
   async resetPassword(token: string, password: string) {
-    return this.api.post("/auth/reset-password", {
-      token,
-      password,
-    });
+    return this.api.post("/auth/reset-password", { token, password });
   }
-    // NEW: Update Profile
+
   async updateProfile(data: {
     firstName?: string;
     lastName?: string;
@@ -244,7 +156,7 @@ export class BaseApiService {
   }) {
     return this.api.put("/auth/profile", data);
   }
-  // NEW: Change Password
+
   async changePassword(data: {
     currentPassword: string;
     newPassword: string;
@@ -254,7 +166,5 @@ export class BaseApiService {
 }
 
 export const authService = new BaseApiService(() => {
-  // Centralized auth failure handling
-  console.log("Auth failed. Redirecting to login...");
   authModalStore.getState().openModal();
 });
