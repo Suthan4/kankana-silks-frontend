@@ -85,10 +85,6 @@ export default function CartPage() {
   const [showCourierDropdown, setShowCourierDropdown] = useState(false);
   const courierDropdownRef = useRef<HTMLDivElement>(null);
   const [couponErrorMsg, setCouponErrorMsg] = useState("");
-  const cgstAmount = 0;
-  const sgstAmount = 0;
-  const gstAmount = 0;
-
   const totalItems = useMemo(
     () => displayItems.reduce((sum: number, i: any) => sum + i.quantity, 0),
     [displayItems],
