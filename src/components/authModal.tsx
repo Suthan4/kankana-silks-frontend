@@ -126,7 +126,7 @@ export default function AuthModal() {
                   <label htmlFor="auth-email" className="mb-1.5 block text-sm font-medium text-gray-700">Email address</label>
                   <div className="relative">
                     <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
-                    <input id="auth-email" type="email" autoComplete="email" autoFocus value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" disabled={loading} className="w-full rounded-lg border border-gray-300 bg-white py-3 pl-10 pr-3 text-base outline-none transition focus:border-gray-900 focus:ring-2 focus:ring-gray-900/10" />
+                    <input id="auth-email" type="email" autoComplete="email" autoFocus value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" disabled={loading} className="w-full rounded-xl border border-gray-300 bg-white py-3 pl-10 pr-3 text-base shadow-none outline-none transition focus:border-[#8b6b63] focus:ring-0 focus:outline-none focus-visible:outline-none" />
                   </div>
                 </div>
                 <button type="submit" disabled={loading} className="w-full rounded-lg bg-black px-4 py-3 text-sm font-semibold text-white transition hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-60">
@@ -145,7 +145,7 @@ export default function AuthModal() {
               <form onSubmit={verifyCode} className="mt-6 space-y-4">
                 <div>
                   <label htmlFor="auth-otp" className="mb-1.5 block text-sm font-medium text-gray-700">Verification code</label>
-                  <input id="auth-otp" type="text" inputMode="numeric" autoComplete="one-time-code" autoFocus maxLength={6} value={otp} onChange={(event) => setOtp(event.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="000000" disabled={loading} className="w-full rounded-lg border border-gray-300 bg-white px-4 py-3 text-center text-2xl font-semibold tracking-[0.5em] outline-none transition focus:border-gray-900 focus:ring-2 focus:ring-gray-900/10" />
+                  <input id="auth-otp" type="text" inputMode="numeric" autoComplete="one-time-code" autoFocus maxLength={6} value={otp} onChange={(event) => setOtp(event.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="000000" disabled={loading} className="w-full rounded-xl border border-gray-300 bg-white px-4 py-3 text-center text-2xl font-semibold tracking-[0.5em] shadow-none outline-none transition focus:border-[#8b6b63] focus:ring-0 focus:outline-none focus-visible:outline-none" />
                 </div>
                 {requiresTermsAcceptance && (
                   <label className="flex cursor-pointer items-start gap-2 text-left text-xs leading-relaxed text-gray-600">
