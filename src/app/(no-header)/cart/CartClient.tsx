@@ -220,12 +220,10 @@ export default function CartPage() {
     return Number(selectedCourier.freight_charge ?? 0);
   }, [shippingData, selectedCourier]);
 
-  const { cgstAmount, sgstAmount, gstAmount } = useMemo(() => {
-    const taxableAmount = subtotal - discount + shippingCost;
-    const cgst = taxableAmount * CGST_RATE;
-    const sgst = taxableAmount * SGST_RATE;
-    return { cgstAmount: cgst, sgstAmount: sgst, gstAmount: cgst + sgst };
-  }, [subtotal, discount, shippingCost]);
+  // GST is disabled in the cart until the centrally managed setting is enabled.
+  const cgstAmount = 0;
+  const sgstAmount = 0;
+  const gstAmount = 0;
 
   const total = useMemo(
     () => Math.max(0, subtotal - discount) + shippingCost,
