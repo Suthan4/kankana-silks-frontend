@@ -89,7 +89,11 @@ export class BaseApiService {
           await refreshInFlight;
           return this.api(originalRequest);
         } catch (refreshError) {
-          this.clearAuthAndRedirect();
+          // A failed bootstrap refresh means this visitor is simply signed out.
+          // Do not pop open the login modal on every anonymous page load.
+          if (hasAuthenticatedUser) {
+            this.clearAuthAndRedirect();
+          }
           return Promise.reject(refreshError);
         }
       },
