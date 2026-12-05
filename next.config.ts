@@ -1,21 +1,10 @@
 
 import type { NextConfig } from "next";
+import { API_BASE_URL } from "./src/lib/config/api";
 
 const isProduction = process.env.NODE_ENV === "production";
 
-const API_ORIGIN = (() => {
-  const configuredApiUrl = process.env.NEXT_PUBLIC_API_URL?.trim();
-
-  if (!configuredApiUrl) return undefined;
-
-  try {
-    return new URL(configuredApiUrl).origin;
-  } catch {
-    throw new Error(
-      "NEXT_PUBLIC_API_URL must be an absolute URL so it can be included in the Content-Security-Policy.",
-    );
-  }
-})();
+const API_ORIGIN = new URL(API_BASE_URL).origin;
 
 // Hosts that serve uploaded media (images AND videos).
 const MEDIA_CLOUDFRONT = "https://d2eb3zuw9j68gk.cloudfront.net";
@@ -141,6 +130,8 @@ const nextConfig: NextConfig = {
   },
 
   images: {
+    // The deployed Next image optimizer returns HTTP 402. Serve original media URLs.
+    unoptimized: true,
     remotePatterns: [
       {
         protocol: "https",
