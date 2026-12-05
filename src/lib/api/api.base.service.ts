@@ -10,7 +10,7 @@ const isAuthEndpoint = (url?: string): boolean =>
         "/auth/login",
         "/auth/email-otp/send",
         "/auth/email-otp/verify",
-        "/auth/refresh-token",
+        "/auth/customer/refresh-token",
         "/auth/register",
         "/auth/forgot-password",
         "/auth/reset-password",
@@ -104,7 +104,7 @@ export class BaseApiService {
     // The refresh cookie is HttpOnly and sent automatically by the browser.
     // The backend rotates it and returns success without exposing either token.
     await axios.post(
-      `${(API_BASE_URL || "").replace(/\/$/, "")}/auth/refresh-token`,
+      `${(API_BASE_URL || "").replace(/\/$/, "")}/auth/customer/refresh-token`,
       {},
       {
         withCredentials: true,
@@ -156,6 +156,10 @@ export class BaseApiService {
 
   async getProfile() {
     return this.api.get("/auth/me");
+  }
+
+  async getCustomerProfile() {
+    return this.api.get("/auth/customer/me");
   }
 
   async resetPassword(token: string, password: string) {

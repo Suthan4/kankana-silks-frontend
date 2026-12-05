@@ -20,11 +20,12 @@ export default function AuthModalProvider() {
     localStorage.removeItem("auth-modal-storage");
 
     authService
-      .getProfile()
+      .getCustomerProfile()
       .then((response) => {
         if (!active) return;
         const profile = response.data?.data?.user ?? response.data?.data;
-        if (profile?.id && profile?.email) setAuth(profile);
+        if (profile?.id && profile?.email && profile?.role === "USER") setAuth(profile);
+        else setAuthInitialized(true);
         else setAuthInitialized(true);
       })
       .catch(() => {

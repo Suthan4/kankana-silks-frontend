@@ -551,12 +551,12 @@ export default function CheckoutClient() {
       orderPreview?.breakdown?.shippingCost ??
       0,
   );
+  // The API is the source of truth for GST. It is disabled by default;
+  // do not calculate or add a client-side tax on top of selling prices.
+  const gstAmount = Number(orderPreview?.breakdown?.gstAmount ?? 0);
+  const cgstAmount = Number(orderPreview?.breakdown?.cgstAmount ?? 0);
+  const sgstAmount = Number(orderPreview?.breakdown?.sgstAmount ?? 0);
   const taxableAmount = subtotal - couponDiscount + shippingCost;
-
-  const cgstAmount = taxableAmount * 0.025;
-  const sgstAmount = taxableAmount * 0.025;
-
-  const gstAmount = cgstAmount + sgstAmount;
 
   const availableCouriers = shippingData?.availableCouriers ?? [];
   const cheapestCourier = shippingData?.cheapestCourier;

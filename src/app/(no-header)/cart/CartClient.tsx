@@ -27,6 +27,7 @@ import { cartApi } from "@/lib/api/cart.api";
 import { useAuthModal } from "@/store/useAuthModalStore";
 import { shippingApi } from "@/lib/api/shipping.api";
 import { addressApi } from "@/lib/api/addresses.api";
+import { authService } from "@/lib/api/api.base.service";
 import { mergeCartLines } from "@/lib/utils/cartItems";
 import {
   getCartItemStockState,
@@ -85,41 +86,15 @@ export default function CartPage() {
   const [showCourierDropdown, setShowCourierDropdown] = useState(false);
   const courierDropdownRef = useRef<HTMLDivElement>(null);
   const [couponErrorMsg, setCouponErrorMsg] = useState("");
-  const CGST_RATE = 0.025;
-  const SGST_RATE = 0.025;
-
-  const { data: addressData, isLoading: isLoadingAddress } = useQuery({
-    queryKey: ["address-default"],
-    queryFn: async () => (await addressApi.getDefaultAddress()).data,
-    enabled: !!user,
+  const { data: gstSettings } = useQuery({
+    queryKey: ["public-gst-settings"],
+    queryFn: async () => {
+      const response = await authService.api.get("/gst-settings/public");
+      return response.data?.data as { gstEnabled: boolean; gstRate: number | string };
+    },
+    staleTime: 60_000,
+    retry: 1,
   });
-
-  const {
-    data: cartData,
-    isLoading: isLoadingCartApi,
-    isError: isCartError,
-    error: cartError,
-    refetch: refetchCartApi,
-  } = useQuery({
-    queryKey: cartKeys.user(user?.id),
-    queryFn: async () => (await cartApi.getCart()).data,
-    enabled: !!user,
-    ...cartQueryPolicy,
-  });
-
-  const apiItems = cartData?.items ?? [];
-  const displayItems = useMemo(
-    () => mergeCartLines(user?.id ? apiItems : items),
-    [user?.id, apiItems, items],
-  );
-  // Stock problems are shown beside the affected item and in the checkout CTA.
-  // Avoid an automatic error toast when the customer simply opens the cart.
-  const cartStockValidation = useMemo(
-    () => validateCartForCheckout(displayItems),
-    [displayItems],
-  );
-
-  const deliveryPin = user?.id ? addressData?.pincode : deliveryPincode;
   const totalItems = useMemo(
     () => displayItems.reduce((sum: number, i: any) => sum + i.quantity, 0),
     [displayItems],
@@ -251,17 +226,19 @@ export default function CartPage() {
     return Number(selectedCourier.freight_charge ?? 0);
   }, [shippingData, selectedCourier]);
 
-  const { cgstAmount, sgstAmount, gstAmount } = useMemo(() => {
-    const taxableAmount = subtotal - discount + shippingCost;
-    const cgst = taxableAmount * CGST_RATE;
-    const sgst = taxableAmount * SGST_RATE;
-    return { cgstAmount: cgst, sgstAmount: sgst, gstAmount: cgst + sgst };
-  }, [subtotal, discount, shippingCost]);
+  // Read the same global GST setting used by the backend order preview.
+  // Until settings load, fail closed and do not add tax to the cart.
+  const taxableAmount = Math.max(0, subtotal - discount + shippingCost);
+  const gstAmount = gstSettings?.gstEnabled
+    ? Math.round(taxableAmount * (Number(gstSettings.gstRate) / 100) * 100) / 100
+    : 0;
+  const cgstAmount = Math.round((gstAmount / 2) * 100) / 100;
+  const sgstAmount = Math.round((gstAmount - cgstAmount) * 100) / 100;
 
-  const total = useMemo(() => {
-    const taxableAmount = subtotal - discount + shippingCost;
-    return taxableAmount + gstAmount;
-  }, [subtotal, discount, shippingCost, gstAmount]);
+  const total = useMemo(
+    () => taxableAmount + gstAmount,
+    [taxableAmount, gstAmount],
+  );
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
