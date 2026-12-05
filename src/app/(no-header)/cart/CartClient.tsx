@@ -69,7 +69,23 @@ export default function CartPage() {
   const { user } = useAuthModal();
   const queryClient = useQueryClient();
 
+  const {
+    data: cartData,
+    isLoading: isLoadingCartApi,
+    isError: isCartError,
+    refetch: refetchCartApi,
+  } = useQuery({
+    queryKey: cartKeys.user(user?.id),
+    queryFn: async () => {
+      const response = await cartApi.getCart();
+      return response.data?.data ?? response.data;
+    },
+    enabled: !!user?.id,
+    ...cartQueryPolicy,
+  });
+
   const items = useCartStore((state) => state.items);
+  const displayItems = useMemo(() => mergeCartLines(items), [items]);
   const appliedCoupon = useCartStore((state) => state.appliedCoupon);
   const removeItem = useCartStore((state) => state.removeItem);
   const updateQuantity = useCartStore((state) => state.updateQuantity);
@@ -130,17 +146,17 @@ export default function CartPage() {
   );
 
   const { data: shippingData, isLoading: isLoadingShipping } = useQuery({
-    queryKey: ["cartShipping", deliveryPin, shippingCartItems],
+    queryKey: ["cartShipping", deliveryPincode, shippingCartItems],
     queryFn: async () => {
-      if (!deliveryPin || displayItems.length === 0) return null;
+      if (!deliveryPincode || displayItems.length === 0) return null;
       const response = await shippingApi.getCartShippingRates({
-        deliveryPincode: deliveryPin,
+        deliveryPincode,
         // ✅ Pass actual cart items so backend uses correct product weights
         cartItems: shippingCartItems,
       });
       return response.data;
     },
-    enabled: !!deliveryPin && displayItems.length > 0,
+    enabled: !!deliveryPincode && displayItems.length > 0,
     staleTime: 15_000,
     refetchOnWindowFocus: false,
   });
@@ -148,7 +164,7 @@ export default function CartPage() {
   // Reset courier when shipping data changes so stale selection isn't kept
   useEffect(() => {
     setSelectedCourier(null);
-  }, [deliveryPin]);
+  }, [deliveryPincode]);
 
   useEffect(() => {
     if (!shippingData) return;
@@ -238,6 +254,11 @@ export default function CartPage() {
   const total = useMemo(
     () => taxableAmount + gstAmount,
     [taxableAmount, gstAmount],
+  );
+
+  const cartStockValidation = useMemo(
+    () => validateCartForCheckout(displayItems),
+    [displayItems],
   );
 
   useEffect(() => {
