@@ -71,7 +71,11 @@ export default function MiniCartDrawer() {
   /* -------------------- FETCH CART -------------------- */
   const { data: cartData, isLoading: isCartLoading } = useQuery({
     queryKey: cartKeys.user(user?.id),
-    queryFn: async () => (await cartApi.getCart()).data,
+    queryFn: async () => {
+      const response = await cartApi.getCart();
+      // Match the normalized cart object used by the header and /cart page.
+      return response?.data?.data ?? response?.data ?? response;
+    },
     enabled: !!user,
     ...cartQueryPolicy,
   });
