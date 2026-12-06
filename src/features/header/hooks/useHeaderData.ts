@@ -23,7 +23,10 @@ export function useHeaderData() {
     queryKey: cartKeys.user(user?.id),
     queryFn: async () => {
       const response = await cartApi.getCart();
-      return response.data;
+      // Keep the shared cart query cache normalized to the cart object.
+      // The API envelope is { success, data: cart }; caching the envelope here
+      // conflicts with the page/drawer consumers and can make /cart appear empty.
+      return response?.data?.data ?? response?.data ?? response;
     },
     enabled: !!user,
     ...cartQueryPolicy,
@@ -69,7 +72,10 @@ export function useHeaderData() {
 
   const cartItemsCount = isMounted
     ? user
-      ? (cartData?.items ?? []).length
+      ? (cartData?.items ?? []).reduce(
+          (total: number, item: any) => total + Number(item.quantity || 0),
+          0,
+        )
       : localCartItemsCount
     : 0;
   const wishlistCount = isMounted
