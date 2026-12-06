@@ -84,8 +84,15 @@ export default function CartPage() {
     ...cartQueryPolicy,
   });
 
-  const items = useCartStore((state) => state.items);
-  const displayItems = useMemo(() => mergeCartLines(items), [items]);
+  const guestCartItems = useCartStore((state) => state.items);
+
+  // The authenticated cart is server-owned. Do not render persisted guest
+  // Zustand rows for a signed-in customer.
+  const serverCartItems = Array.isArray(cartData?.items) ? cartData.items : [];
+  const displayItems = useMemo(
+    () => mergeCartLines(user?.id ? serverCartItems : guestCartItems),
+    [user?.id, serverCartItems, guestCartItems],
+  );
   const appliedCoupon = useCartStore((state) => state.appliedCoupon);
   const removeItem = useCartStore((state) => state.removeItem);
   const updateQuantity = useCartStore((state) => state.updateQuantity);
