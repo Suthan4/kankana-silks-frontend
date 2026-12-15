@@ -226,32 +226,6 @@ export default function HeroSection({
 
   return (
     <>
-      {firstBanner?.type === MediaType.IMAGE &&
-        (firstBanner.mobileUrl ? (
-          <>
-            <link
-              rel="preload"
-              as="image"
-              href={firstBanner.mobileUrl}
-              fetchPriority="high"
-              media="(max-width: 767px)"
-            />
-            <link
-              rel="preload"
-              as="image"
-              href={firstBanner.url}
-              fetchPriority="high"
-              media="(min-width: 768px)"
-            />
-          </>
-        ) : (
-          <link
-            rel="preload"
-            as="image"
-            href={firstBanner.url}
-            fetchPriority="high"
-          />
-        ))}
       <section
       data-testid="hero-banner"
       className={`${SECTION_SIZE} isolate overflow-hidden bg-black`}
