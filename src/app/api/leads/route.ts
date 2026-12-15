@@ -14,87 +14,91 @@ type LeadPayload = {
   website?: unknown;
 };
 
-const text = (value: unknown, max: number): string =>
+const cleanText = (value: unknown, max: number): string =>
   typeof value === "string" ? value.trim().slice(0, max) : "";
-
-const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const phonePattern = /^[+\d][\d\s()-]{7,19}$/;
 
 export async function POST(request: NextRequest) {
   try {
+    const contentType = request.headers.get("content-type") || "";
+    if (!contentType.toLowerCase().includes("application/json")) {
+      return NextResponse.json({ success: false, message: "Invalid request format." }, { status: 415 });
+    }
+
     const origin = request.headers.get("origin");
-    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.kankanasilks.com";
-    if (origin && new URL(origin).origin !== new URL(siteUrl).origin) {
-      return NextResponse.json({ success: false, message: "Invalid request origin." }, { status: 403 });
+    const allowedOrigins = new Set([
+      new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.kankanasilks.com").origin,
+      "https://kankanasilks.com",
+    ]);
+    if (origin) {
+      let normalizedOrigin = "";
+      try { normalizedOrigin = new URL(origin).origin; } catch { /* invalid origin */ }
+      if (!allowedOrigins.has(normalizedOrigin)) {
+        return NextResponse.json({ success: false, message: "Invalid request origin." }, { status: 403 });
+      }
     }
 
-    const body = (await request.json()) as LeadPayload;
-
-    // Honeypot: silently accept bot submissions without forwarding them.
-    if (text(body.website, 120)) {
-      return NextResponse.json({ success: true });
+    const rawBody = await request.text();
+    if (rawBody.length > 12_000) {
+      return NextResponse.json({ success: false, message: "Enquiry is too large." }, { status: 413 });
     }
 
-    const name = text(body.name, 80);
-    const phone = text(body.phone, 24);
-    const email = text(body.email, 254).toLowerCase();
-    const interest = text(body.interest, 80);
-    const message = text(body.message, 1000);
-    const source = text(body.source, 80) || "website";
-    const pageUrl = text(body.pageUrl, 500);
+    let body: LeadPayload;
+    try { body = JSON.parse(rawBody) as LeadPayload; }
+    catch { return NextResponse.json({ success: false, message: "Invalid request body." }, { status: 400 }); }
 
-    if (name.length < 2 || !phonePattern.test(phone)) {
+    // Honeypot: acknowledge automated submissions without forwarding them.
+    if (cleanText(body.website, 120)) {
+      return NextResponse.json({ success: true, message: "Your enquiry has been received." }, { status: 201 });
+    }
+
+    const name = cleanText(body.name, 80);
+    const phone = cleanText(body.phone, 24);
+    const email = cleanText(body.email, 254).toLowerCase();
+    const interest = cleanText(body.interest, 80) || "Personal saree assistance";
+    const message = cleanText(body.message, 1000);
+    const source = cleanText(body.source, 80) || "website";
+    const pageUrl = cleanText(body.pageUrl, 500);
+
+    const normalizedPhone = phone.replace(/[\s()-]/g, "");
+    if (name.length < 2 || !/^\+?[0-9]{8,15}$/.test(normalizedPhone)) {
       return NextResponse.json({ success: false, message: "Please enter a valid name and phone number." }, { status: 400 });
     }
-    if (email && !emailPattern.test(email)) {
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return NextResponse.json({ success: false, message: "Please enter a valid email address." }, { status: 400 });
     }
     if (body.consent !== true) {
       return NextResponse.json({ success: false, message: "Please agree to be contacted about this enquiry." }, { status: 400 });
     }
 
-    const webhookUrl = process.env.LEADS_WEBHOOK_URL;
-    if (!webhookUrl) {
-      return NextResponse.json(
-        { success: false, message: "Lead notifications are not configured yet. Please contact us on WhatsApp." },
-        { status: 503 },
-      );
+    const apiBase = process.env.NEXT_PUBLIC_API_URL?.replace(/\/+$/, "");
+    if (!apiBase) {
+      console.error("NEXT_PUBLIC_API_URL is not configured for lead submission.");
+      return NextResponse.json({ success: false, message: "Enquiry service is temporarily unavailable." }, { status: 503 });
     }
 
-    const payload = {
-      event: "kankana_silks.lead.created",
-      lead: {
-        name,
-        phone,
-        email: email || null,
-        interest: interest || "Personal shopping assistance",
-        message: message || null,
-        source,
-        pageUrl,
-        createdAt: new Date().toISOString(),
-      },
-      notificationEmail: process.env.LEADS_NOTIFICATION_EMAIL ?? "admin@kankanasilks.com",
-    };
-
-    const headers: Record<string, string> = { "content-type": "application/json" };
-    if (process.env.LEADS_WEBHOOK_SECRET) {
-      headers.authorization = `Bearer ${process.env.LEADS_WEBHOOK_SECRET}`;
-    }
-
-    const upstream = await fetch(webhookUrl, {
+    const upstream = await fetch(`${apiBase}/leads`, {
       method: "POST",
-      headers,
-      body: JSON.stringify(payload),
-      signal: AbortSignal.timeout(8000),
+      headers: { "content-type": "application/json", accept: "application/json" },
+      body: JSON.stringify({
+        name, phone: normalizedPhone, email, interest, message,
+        source, pageUrl, consent: true, website: "",
+      }),
       cache: "no-store",
+      signal: AbortSignal.timeout(10_000),
     });
 
-    if (!upstream.ok) {
-      return NextResponse.json({ success: false, message: "We couldn't submit your enquiry. Please try WhatsApp." }, { status: 502 });
+    const result = await upstream.json().catch(() => null) as { success?: boolean; message?: string } | null;
+    if (!upstream.ok || !result?.success) {
+      const status = upstream.status >= 400 && upstream.status < 500 ? upstream.status : 502;
+      return NextResponse.json({
+        success: false,
+        message: result?.message || "We couldn't submit your enquiry. Please try again.",
+      }, { status });
     }
 
     return NextResponse.json({ success: true, message: "Your enquiry has been received." }, { status: 201 });
-  } catch {
+  } catch (error) {
+    console.error("Lead submission proxy failed", error);
     return NextResponse.json({ success: false, message: "Unable to submit your enquiry right now." }, { status: 500 });
   }
 }
