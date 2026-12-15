@@ -11,7 +11,7 @@
 - Performance on Search export dated 15 December 2026.
 - A second Performance on Search ZIP was also supplied. It contains the same CSV report data and is treated as a duplicate export, not a second measurement period.
 
-The Performance export's filter metadata says **Last 3 months**. Its daily chart file contains dates from **5 November through 4 December 2026**; use the Search Console report UI/export again if a complete three-month daily trend is required. The three-month summary shown in the user's Search Console screenshot is 68 clicks, 4.32K impressions, 1.6% CTR and average position 12.7.
+The Performance export's filter metadata says **Last 3 months**. Its daily chart file contains dates from **5 November through 12 December 2026**; use the Search Console report UI/export again if a complete three-month daily trend is required. The three-month summary shown in the user's Search Console screenshot is 68 clicks, 4.32K impressions, 1.6% CTR and average position 12.7.
 
 ## 1. Soft 404 URLs — confirmed
 
