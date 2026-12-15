@@ -135,8 +135,37 @@ export default async function Home() {
     getActiveBanners(),
   ]);
 
+  const firstBanner = initialBanners?.[0];
+  const preloadableHero =
+    firstBanner?.type === "IMAGE" ? firstBanner : undefined;
+
   return (
     <>
+      {preloadableHero?.mobileUrl ? (
+        <>
+          <link
+            rel="preload"
+            as="image"
+            href={preloadableHero.mobileUrl}
+            media="(max-width: 767px)"
+            fetchPriority="high"
+          />
+          <link
+            rel="preload"
+            as="image"
+            href={preloadableHero.url}
+            media="(min-width: 768px)"
+            fetchPriority="high"
+          />
+        </>
+      ) : preloadableHero?.url ? (
+        <link
+          rel="preload"
+          as="image"
+          href={preloadableHero.url}
+          fetchPriority="high"
+        />
+      ) : null}
       <LandingPage
         initialSections={initialSections}
         initialBanners={initialBanners}
