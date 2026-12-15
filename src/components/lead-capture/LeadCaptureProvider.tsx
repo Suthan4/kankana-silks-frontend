@@ -28,6 +28,18 @@ export default function LeadCaptureProvider({ pathname }: Props) {
   const excluded = ["/checkout", "/cart", "/login", "/register"].some(
     (route) => pathname === route || pathname.startsWith(route + "/"),
   );
+
+  // Keep the floating lead CTA above the fixed mobile navigation only on
+  // routes where that navigation is actually rendered by Header.
+  const isMobileBottomNavigationVisible =
+    !pathname.startsWith("/my-account") &&
+    !(
+      pathname.match(/^\/[^/]+\/[^/]+$/) &&
+      !pathname.startsWith("/shop/") &&
+      !pathname.startsWith("/my-account")
+    ) &&
+    !pathname.match(/^\/shop\/[^/]+$/);
+
   const dismiss = useCallback(() => {
     setOpen(false);
     try { sessionStorage.setItem(STORAGE_KEY, "1"); } catch {}
@@ -94,8 +106,12 @@ export default function LeadCaptureProvider({ pathname }: Props) {
   if (excluded) return null;
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} aria-label="Get personal saree assistance"
-        className="fixed bottom-5 right-4 z-[60] inline-flex items-center gap-2 rounded-full bg-[#5b2433] px-4 py-3 text-sm font-medium text-white shadow-lg transition hover:bg-[#47202b] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-label="Get personal saree assistance"
+        className={`fixed right-4 z-[60] inline-flex items-center gap-2 rounded-full bg-[#5b2433] px-4 py-3 text-sm font-medium text-white shadow-lg transition hover:bg-[#47202b] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 md:bottom-5 ${isMobileBottomNavigationVisible ? "bottom-[calc(76px+env(safe-area-inset-bottom)+12px)]" : "bottom-5"}`}
+      >
         <MessageCircle size={18} aria-hidden="true" /><span>Need help choosing?</span>
       </button>
       {open && (

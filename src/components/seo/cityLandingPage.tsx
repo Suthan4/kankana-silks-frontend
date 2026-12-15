@@ -95,6 +95,13 @@ export default async function CityLandingPage({
   const categories = await getActiveCategories();
   const pageUrl = `${SITE_URL}/${config.slug}`;
 
+  const categoryItems = categories.map((category, index) => ({
+    "@type": "ListItem",
+    position: index + 1,
+    name: category.name,
+    url: `${SITE_URL}/shop/${encodeURIComponent(category.slug!)}`,
+  }));
+
   const structuredData = {
     "@context": "https://schema.org",
     "@type": "WebPage",
@@ -118,6 +125,16 @@ export default async function CityLandingPage({
         },
       ],
     },
+    ...(categoryItems.length
+      ? {
+          mainEntity: {
+            "@type": "ItemList",
+            itemListOrder: "https://schema.org/ItemListUnordered",
+            numberOfItems: categoryItems.length,
+            itemListElement: categoryItems,
+          },
+        }
+      : {}),
   };
 
   return (

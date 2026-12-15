@@ -1,6 +1,7 @@
 import ScrollToTop from "@/components/common/ScrollToTop";
 import Footer from "@/components/footer";
 import PolicyHeader from "@/components/legal-with-header";
+import PrimaryCityLinks from "@/components/seo/PrimaryCityLinks";
 import { ReactNode } from "react";
 
 export default function LegalWithHeader({ children }: { children: ReactNode }) {
@@ -11,6 +12,7 @@ export default function LegalWithHeader({ children }: { children: ReactNode }) {
         <ScrollToTop />
         {children}
       </main>
+      <PrimaryCityLinks />
       <Footer />
     </>
   );
