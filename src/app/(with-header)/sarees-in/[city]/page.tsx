@@ -29,7 +29,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 
   const canonical = `/sarees-in/${entry.slug}`;
-  const pageTitle = `Silk Sarees in ${entry.city}`;
+  const pageTitle = entry.title.replace(/\s*\|\s*Kankana Silks$/i, "").trim();
   return {
     title: pageTitle,
     description: seoPageDescription(entry.description, entry.description),
@@ -39,6 +39,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       `wedding sarees in ${entry.city}`,
       `traditional sarees in ${entry.city}`,
       `buy sarees online ${entry.city}`,
+      entry.focus,
+      `Kankana Silks ${entry.city}`,
     ],
     alternates: { canonical },
     openGraph: {
