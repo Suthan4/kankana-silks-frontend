@@ -188,6 +188,10 @@ const storeStructuredData = {
         "https://instagram.com/kankanasilks",
         "https://youtube.com/@kankanasilks",
       ],
+      hasMerchantReturnPolicy: {
+        "@type": "MerchantReturnPolicy",
+        merchantReturnLink: SITE_URL + "/return-policy",
+      },
       areaServed: [
         { "@type": "City", name: "Mysuru" },
         { "@type": "City", name: "Bengaluru" },
