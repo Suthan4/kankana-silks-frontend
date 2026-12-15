@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Loader2, MailCheck } from "lucide-react";
 import { scheduleCartRecovery, type CartRecoveryItemInput } from "@/lib/api/lead-capture.api";
 
@@ -18,6 +18,11 @@ export default function CartRecoveryOptIn({ items, initialEmail = "", initialNam
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [scheduled, setScheduled] = useState(false);
+
+  useEffect(() => {
+    if (initialEmail) setEmail(initialEmail);
+    if (initialName) setName(initialName);
+  }, [initialEmail, initialName]);
 
   const schedule = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
