@@ -39,6 +39,7 @@ import { CartPageSkeleton } from "@/features/cart/components/CartPageSkeleton";
 import { CartItemRow } from "@/features/cart/components/CartItemRow";
 import { CartPriceBreakdown } from "@/features/cart/components/CartPriceBreakdown";
 import { CartCheckoutFooter } from "@/features/cart/components/CartCheckoutFooter";
+import CartRecoveryOptIn from "@/features/cart/components/CartRecoveryOptIn";
 
 const normalizeAttributes = (attrs: any) => {
   if (!attrs) return [];
@@ -1036,6 +1037,27 @@ export default function CartPage() {
                     sgstAmount={sgstAmount}
                     gstAmount={gstAmount}
                     formatMoney={formatMoney}
+                  />
+
+                  <CartRecoveryOptIn
+                    items={displayItems.map((item: any) => ({
+                      productId:
+                        item.productId != null ? String(item.productId) : undefined,
+                      variantId:
+                        item.variantId != null ? String(item.variantId) : undefined,
+                      quantity: item.quantity,
+                      product:
+                        item.product != null
+                          ? {
+                              id:
+                                item.product.id != null
+                                  ? String(item.product.id)
+                                  : undefined,
+                            }
+                          : undefined,
+                    }))}
+                    initialEmail={user?.email ?? ""}
+                    initialName={user?.firstName ?? ""}
                   />
                 </div>
 
