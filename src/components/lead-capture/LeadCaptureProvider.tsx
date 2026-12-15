@@ -77,15 +77,14 @@ export default function LeadCaptureProvider({ pathname }: Props) {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           name, phone, email, interest, message, consent, website,
-          source: "exit_intent", pageUrl: window.location.href,
+          source: "lead_capture_popup", pageUrl: window.location.href,
         }),
       });
       const result = await response.json();
       if (!response.ok || !result.success) throw new Error(result.message || "Please try again.");
       setStatus("success");
-      trackGenerateLead({ method: "form", lead_type: interest, source: "exit_intent" });
+      trackGenerateLead({ method: "form", lead_type: interest, source: "lead_capture_popup" });
       try { sessionStorage.setItem(STORAGE_KEY, "1"); } catch {}
-      openWhatsApp("lead_form_success", `Hello Kankana Silks, I submitted an enquiry. Name: ${name}. Interest: ${interest}. ${message}`);
     } catch (cause) {
       setStatus("error");
       setError(cause instanceof Error ? cause.message : "Unable to submit your enquiry.");
