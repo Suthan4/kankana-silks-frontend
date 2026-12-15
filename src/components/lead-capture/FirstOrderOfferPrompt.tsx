@@ -116,6 +116,10 @@ export default function FirstOrderOfferPrompt({ pathname }: { pathname: string }
         couponId: offer.id,
         consent: true,
       });
+      if (!response.success) {
+        setError(response.message || "We could not queue your offer. Please try again.");
+        return;
+      }
       setSent(true);
       try { sessionStorage.setItem(STORAGE_KEY, "1"); } catch {}
       trackEvent("generate_lead", {
@@ -124,8 +128,6 @@ export default function FirstOrderOfferPrompt({ pathname }: { pathname: string }
         lead_source: "first_order_popup",
         promotion_id: offer.id,
       });
-      setError("");
-      if (!response.success) setError(response.message || "");
     } catch (cause) {
       const apiMessage = (cause as { response?: { data?: { message?: string } } })?.response?.data?.message;
       setError(apiMessage || "We couldn't send this offer. Please try again.");
@@ -159,7 +161,7 @@ export default function FirstOrderOfferPrompt({ pathname }: { pathname: string }
             <CheckCircle2 className="mx-auto h-10 w-10 text-green-700" />
             <h2 className="mt-4 font-serif text-2xl text-[#4b202c]">Check your inbox</h2>
             <p className="mt-2 text-sm leading-6 text-neutral-600">
-              Your first-order offer has been sent to {email}. The coupon is subject to its stated terms and expiry.
+              Your first-order offer email is queued for {email}. Check your inbox shortly. The coupon is subject to its stated terms and expiry.
             </p>
             <button type="button" onClick={dismiss}
               className="mt-6 rounded-full bg-[#5b2433] px-6 py-3 text-sm font-semibold text-white">
