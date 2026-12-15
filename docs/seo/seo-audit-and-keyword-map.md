@@ -1,62 +1,176 @@
-# Kankana Silks — SEO audit and keyword map
+# Kankana Silks — SEO audit and India keyword map
 
-Audit baseline: Google Search Console screenshots supplied on 15 December 2026. This is a code/configuration audit of the `dev` branch plus the visible GSC evidence; it is not a complete GSC export or live crawl.
+**Audit date:** 15 December 2026  
+**Website:** https://www.kankanasilks.com  
+**Repository reviewed:** `Suthan4/kankana-silks-frontend`  
+**Primary market strategy:** Mysore/Mysuru and Bengaluru/Bangalore  
+**Geographic coverage:** Nationwide India, with secondary city clusters
+
+> This is a baseline audit from the supplied Google Search Console screenshots and the 15 December 2026 Page Indexing export, plus a code review of the current Next.js SEO implementation. Keyword groups below are intent mappings, not search-volume claims. Search-volume and competitor validation still require a connected DataForSEO/Ahrefs data source or exported keyword data.
 
 ## 1. Search Console baseline
 
-- Search performance, last 3 months: 68 clicks, 4.32k impressions, 1.6% average CTR, average position 12.7.
-- Sitemap: `/sitemap.xml` reports Success; 222 discovered pages; last read shown as 9 December 2026.
-- Product snippets: 11 valid, 0 invalid; appearance enhancements report missing `aggregateRating` and `review`.
-- Merchant listings: 11 valid, 0 invalid; appearance enhancements report missing `hasMerchantReturnPolicy` and `shippingDetails` within `offers`.
-- Insights shows clicks for the home page, Coimbatore, Tiruchirappalli, shop, and Chandigarh URLs. The screenshots do not expose the exact 10 Soft 404 URLs, query table, or affected noindex URLs.
+The supplied Performance screenshot (three-month view) shows:
 
-## 2. Code findings on dev
+| Metric | Observed value |
+|---|---:|
+| Total clicks | 68 |
+| Total impressions | 4.32K |
+| Average CTR | 1.6% |
+| Average position | 12.7 |
 
-- `src/app/layout.tsx` already sets the canonical base URL to `https://www.kankanasilks.com`, uses India-wide delivery messaging, and identifies Mysore and Bengaluru in the home-page title.
-- The same layout contains Organization, ClothingStore, and WebSite JSON-LD. The store's return-policy link and nationwide service area are present.
-- `src/app/sitemap.ts` includes home, shop, core city pages, 24 configured `/sarees-in/{city}` pages, active categories, and active products.
-- `src/config/seo/cities.ts` contains 24 city entries. Many use near-identical generic copy (browse collections; check delivery at checkout), so these should not be treated as fully differentiated local landing pages.
-- `src/app/robots.ts` blocks API and coming-soon paths and otherwise leaves crawling open. Route-level noindex settings must be checked separately; robots.txt should not block a URL whose noindex directive Google needs to fetch.
+The Insights screenshots show early click activity for:
+- Homepage: `/` — 22 clicks in the Top view; trending-up view shows +20.
+- `/sarees-in/coimbatore` — 4 clicks.
+- `/sarees-in/tiruchirappalli` — 4 clicks.
+- `/shop` — 4 clicks.
+- `/sarees-in/chandigarh` — 3 clicks.
 
-## 3. Keyword-to-page map
+These are early signals only; the screenshots do not include the actual query strings, impressions, or conversion data for each URL.
 
-These are intent-based target clusters, not search-volume claims. Validate and refine them against the Search Console Queries export before adding exact-match copy.
+## 2. Indexing and crawl findings
 
-| Page / URL | Primary intent cluster | Supporting variants |
+The submitted `/sitemap.xml` is marked **Success**, last read 9 December 2026, with **222 discovered pages** in the supplied screenshot.
+
+The supplied Page Indexing export reports:
+
+| Reason | URLs |
+|---|---:|
+| Soft 404 | 10 |
+| Excluded by `noindex` tag | 5 |
+| Blocked by `robots.txt` | 1 |
+| Discovered — currently not indexed | 7 |
+| Server error (5xx) | 0 |
+| Not found (404) | 0 |
+
+The chart shows a large indexed-page increase around 24 November (from 15 to 200), followed by approximately 214–215 indexed pages through 11 December. The export does not include the URL list for each exclusion reason, so individual causes cannot be assigned from this file alone.
+
+**Required next diagnostic:** export the affected URL samples from Search Console for Soft 404, noindex, robots-blocked, and discovered-not-indexed. Do not bulk-submit or force-index URLs until each page's intended status is confirmed.
+
+### Priority investigation
+
+1. **10 Soft 404 URLs — highest priority.** Check HTTP status, rendered HTML, product/category availability, empty API responses, and whether the page has unique useful content. Return a real 404/410 for removed content; restore useful content or redirect only when a genuinely equivalent destination exists.
+2. **5 noindex URLs.** Confirm they are intentionally private/utility pages. If any are commercial landing pages or products, remove the accidental noindex at the source.
+3. **1 robots-blocked URL.** Confirm whether the blocked URL should be crawlable. A robots block can prevent Google from seeing a page-level noindex directive.
+4. **7 discovered-not-indexed URLs.** Improve internal links and page usefulness, and verify canonical/status/rendered content before requesting recrawl.
+
+## 3. Rich results and merchant listing findings
+
+The supplied Product snippets report shows **11 valid, 0 invalid** items, with 11 items flagged for missing `aggregateRating` and `review`.
+
+The Merchant listings report shows **11 valid, 0 invalid** items, with 11 items flagged for missing `hasMerchantReturnPolicy` and `shippingDetails`.
+
+Actions:
+- Do **not** add fabricated review counts, star ratings, or aggregate ratings. Add review markup only when genuine, visible product reviews exist and are represented accurately in the page.
+- The published return policy says requests must be raised within 24 hours of delivery and return shipping fees depend on whether the case is seller-fault or customer-fault. The Organization schema now links to the canonical `/return-policy` page through `hasMerchantReturnPolicy.merchantReturnLink`.
+- The published shipping policy says order processing is 1–3 business days, estimated delivery is 3–8 business days after dispatch, and charges vary by courier, destination, and actual/volumetric weight. Do not add a made-up flat shipping price. A complete Google shipping policy schema needs accurate shipping conditions/rates; obtain the actual rate logic or a supported rate table before adding it.
+- Re-test product pages in Rich Results Test after deployment and monitor the Merchant listings report after Google recrawls.
+
+## 4. Existing SEO implementation review
+
+### Already present
+- Canonical host is consistently set to `https://www.kankanasilks.com`.
+- Root metadata includes India-wide delivery positioning and the main saree product families.
+- `robots.ts` publishes the sitemap and blocks API/coming-soon paths.
+- Dynamic sitemap includes static pages, dedicated city pages, city SEO pages, categories, and active products.
+- Dedicated landing pages exist for Mysore, Bengaluru, Chennai, and Hyderabad.
+- A nationwide city discovery section links to primary, metro, and regional city pages.
+- Product pages use canonical URLs, metadata, Product JSON-LD, and BreadcrumbList JSON-LD.
+- The Organization/ClothingStore graph already identifies the Mysore store and its India-wide service area.
+
+### Issues identified and corrected in this branch
+- The dynamic `/sarees-in/[city]` route stored curated titles in `citySeoEntries` but ignored them, generating the same generic title pattern for every city. The route now uses the curated city title (without duplicating the brand suffix), retains city-specific description/canonical/OG metadata, and includes the configured focus term in its keyword metadata.
+- Organization structured data did not reference the published return policy. It now includes `hasMerchantReturnPolicy.merchantReturnLink` pointing to `/return-policy`.
+
+### Still requires URL-level verification
+- The 10 Soft 404s and the 5 noindex URLs cannot be fixed responsibly without their exact URL samples.
+- City pages share a common layout and some repeated explanatory copy. Keep the two primary city pages substantially differentiated with genuine store/local information, relevant live products/categories, original FAQs, and real delivery information. Do not scale near-identical city copy merely to create more indexed URLs.
+- Check whether every sitemap URL returns 200, has a self-referencing canonical, is indexable, and contains meaningful server-rendered content.
+- Check whether category and product sitemap entries match the exact public route shape and active product/category state.
+
+## 5. Keyword-to-page mapping
+
+### Primary market 1 — Mysore / Mysuru
+
+**Landing page:** `/mysore-sarees`  
+**Intent:** local store discovery + online shopping.
+
+| Cluster | Target phrases |
+|---|---|
+| Core local | sarees in Mysore; saree shop in Mysore; silk sarees in Mysore; Mysore saree shop |
+| Spelling variants | sarees in Mysuru; silk sarees in Mysuru; Mysuru saree collection |
+| Product type | Kanchipuram sarees in Mysore; Banarasi sarees in Mysore; Paithani sarees Mysore; Mysore silk sarees |
+| Occasion | bridal sarees Mysore; wedding sarees Mysore; traditional sarees Mysore |
+| Local store | saree shop Vijayanagar Mysore; Kankana Silks Mysore |
+
+### Primary market 2 — Bengaluru / Bangalore
+
+**Landing page:** `/bengaluru-sarees`  
+**Intent:** high-value online shopping and delivery discovery. Do not imply a Bengaluru physical store.
+
+| Cluster | Target phrases |
+|---|---|
+| Core local | silk sarees in Bengaluru; silk sarees in Bangalore; premium sarees Bengaluru; sarees online Bangalore |
+| Spelling variants | Bengaluru saree collection; Bangalore saree shopping online |
+| Product type | Kanchipuram sarees Bengaluru; Kanjivaram sarees Bangalore; Banarasi sarees Bengaluru; Paithani sarees Bangalore; Mysore silk sarees Bengaluru |
+| Occasion | bridal sarees Bangalore; wedding sarees Bengaluru; designer sarees Bangalore |
+
+### Nationwide India — category and product intent
+
+**Page ownership:** category pages for broad product-family searches; individual product pages for specific designs; homepage for brand + broad discovery.
+
+| Cluster | Target phrases | Preferred destination |
 |---|---|---|
-| Home `/` | silk sarees online India | premium silk sarees online; Indian silk sarees; Kankana Silks |
-| Mysore `/mysore-sarees` | silk sarees in Mysore | Mysuru silk sarees; Mysore saree shop; silk saree shop Mysore |
-| Bengaluru `/bengaluru-sarees` | silk sarees in Bengaluru | silk sarees in Bangalore; online saree shopping Bengaluru; wedding sarees Bengaluru |
-| Chennai `/chennai-sarees` (third-priority market) | silk sarees online Chennai | traditional sarees Chennai; wedding sarees Chennai |
-| Hyderabad `/hyderabad-sarees` (secondary coverage) | silk sarees online Hyderabad | traditional silk sarees Hyderabad |
-| Category pages | category-specific shopping intent | Kanchipuram silk sarees; Banarasi sarees; Paithani sarees; handloom sarees; bridal sarees |
-| Product detail pages | exact product / design purchase intent | product name; saree type; colour; weave; occasion where accurate |
-| Nationwide shop `/shop` | shop sarees online India | sarees online; silk saree collection; delivery across India |
+| Broad transactional | buy silk sarees online India; premium silk sarees online; traditional sarees online India | Relevant category/shop page |
+| Kanchipuram | Kanchipuram silk sarees online; Kanjivaram sarees online India | Kanchipuram category |
+| Banarasi | Banarasi sarees online; Banarasi silk sarees online | Banarasi category |
+| Paithani | Paithani sarees online India | Paithani category |
+| Mysore silk | Mysore silk sarees online India | Mysore silk category |
+| Bridal/wedding | bridal silk sarees online; wedding sarees online India | Bridal/wedding category if present |
+| Handloom | handloom sarees online India | Handloom category if present |
+| Product-specific | Exact product name + saree; weave/design/colour + saree | Product detail URL |
 
-Do not create multiple city pages that target the same phrase with only the city name swapped. Keep Mysore and Bengaluru as the two primary local markets; use Chennai as the optional third market. National coverage should primarily be served by the home, shop, category, and product pages—not dozens of thin doorway pages.
+Only map a cluster to a category page when that category exists, is active, has meaningful inventory, and returns a useful indexable page.
 
-## 4. Priority implementation plan
+### Secondary city expansion
 
-1. **Soft 404 and noindex:** obtain the exact affected URL lists from GSC Pages > Not found (404) / Soft 404 and URL Inspection. Determine whether each URL is a genuine missing product, a retired slug with a replacement, a malformed route, or a valid page incorrectly returning 404/empty content. Only then choose 301, 404/410, or a page fix. Check rendered robots meta and X-Robots-Tag for valid pages.
-2. **Metadata:** audit unique title, description, canonical, H1, indexability, and useful body content across product, category, and city templates. Avoid generating titles from unverified product attributes.
-3. **Local landing pages:** make Mysore and Bengaluru genuinely useful with accurate store/service information, relevant category links, real FAQs, and unique content. Chennai is third priority only if the business wants to invest in a distinct page.
-4. **Internal links and breadcrumbs:** ensure home/shop/category/product relationships are crawlable HTML links and breadcrumb labels match visible navigation.
-5. **Merchant structured data:** add shipping and return-policy properties to each eligible Offer only after confirming the live shipping charges, delivery estimates, destination coverage, and return terms. Never invent review or aggregate-rating data; those are optional enhancements unless genuine data exists.
-6. **Technical validation:** check canonical host consistency, sitemap URLs/statuses, robots, redirects, indexability, and rendered HTML using URL Inspection and a crawler.
-7. **Measurement:** compare Search Console clicks, impressions, CTR, position, indexed pages, and GA4 ecommerce conversions by landing page and query cluster.
+Keep nationwide coverage, but do not treat every city page as equally important. Existing dedicated pages for Chennai and Hyderabad can remain secondary expansion targets. Use the Search Console click signals to test Coimbatore, Tiruchirappalli, and Chandigarh as additional regional opportunities. Prioritise them based on query impressions, clicks, conversions, and actual delivery serviceability—not city population alone.
 
-## 5. Inputs still required to complete the audit safely
+**Existing route families:**
+- Primary: `/mysore-sarees`, `/bengaluru-sarees`
+- Secondary dedicated pages: `/chennai-sarees`, `/hyderabad-sarees`
+- Regional pages: `/sarees-in/{city}`
 
-- GSC export of all Soft 404 URLs and affected Page indexing examples.
-- GSC export of Queries and Pages for the last 3 months (CSV).
-- The actual shipping policy/rules and return/refund policy used at checkout.
-- Confirmation whether Chennai should be the third priority market, or whether Hyderabad should take that position.
+Avoid creating a second URL for the same city/intent unless it serves a clearly different purpose. Keep canonical tags self-referencing for distinct pages and consolidate genuine duplicates.
 
-## 6. Acceptance checks
+## 6. Implementation and validation checklist
 
-- Every indexable canonical URL returns 200 and has self-consistent canonical and index directives.
-- Genuine missing URLs return 404/410; moved content redirects once to a close replacement.
-- Sitemap contains only canonical, indexable, successful URLs.
-- Product and breadcrumb structured data pass Rich Results / Schema validation without fabricated properties.
-- Merchant shipping and return information matches the customer-facing policy and checkout behavior.
-- Mysore and Bengaluru pages have distinct, useful content; national category/product discovery remains accessible through internal links.
+### Code completed in this branch
+- [x] Use curated city titles in dynamic city-page metadata.
+- [x] Keep city-specific canonical and Open Graph URL values.
+- [x] Include the configured city focus term in keyword metadata.
+- [x] Reference the published return policy in Organization structured data.
+
+### Next implementation batch
+- [ ] Export exact Search Console URL samples for the 10 Soft 404s, 5 noindex URLs, 1 robots-blocked URL, and 7 discovered-not-indexed URLs.
+- [ ] Resolve each URL based on its intended lifecycle (restore, redirect to an equivalent URL, or return 404/410).
+- [ ] Review primary Mysore/Bengaluru page copy and add only verifiable local details and useful product/category links.
+- [ ] Confirm all active category/product pages have unique title, description, canonical, and useful server-rendered content.
+- [ ] Add review markup only after genuine reviews are displayed on the page.
+- [ ] Obtain actual shipping rate rules from the checkout/Shiprocket integration before adding ShippingService schema.
+- [ ] Validate Product, BreadcrumbList, Organization, return-policy, and shipping-policy markup in Google's Rich Results Test.
+- [ ] Validate sitemap URLs, robots.txt, canonicals, and representative page rendering.
+- [ ] Submit sitemap after deployment and request indexing for a small set of corrected priority URLs.
+- [ ] Compare Search Console query/page performance weekly; use CTR and conversion data to decide which page titles and clusters to improve.
+
+## 7. Success measures
+
+Track these by page group, not just sitewide:
+- Organic clicks and impressions for Mysore and Bengaluru landing pages.
+- CTR and average position for the primary keyword clusters.
+- Search Console indexing status for sitemap URLs.
+- Soft 404 and accidental noindex counts trending toward zero.
+- Valid Product and Merchant listing items, without fabricated optional fields.
+- Organic product views, add-to-cart, checkout starts, and purchases from organic landing pages.
+
+**Important:** 68 clicks and 4.32K impressions are the supplied three-month baseline, not a forecast. Search volume, competitor difficulty, and revenue impact have not been validated from a keyword database in this audit.
