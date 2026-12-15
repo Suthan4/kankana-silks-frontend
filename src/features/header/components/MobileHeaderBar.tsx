@@ -3,6 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { MapPin, Menu, Search, X } from "lucide-react";
+import WhatsAppIcon from "@/components/ui/WhatsAppIcon";
 import type { Dispatch, SetStateAction } from "react";
 import type { HeaderLocation } from "../types";
 
@@ -14,6 +15,7 @@ interface MobileHeaderBarProps {
   location: HeaderLocation | null;
   onOpenLocation: () => void;
   onOpenSearch: () => void;
+  onOpenWhatsApp: () => void;
   isVisible: boolean;
 }
 
@@ -25,6 +27,7 @@ export function MobileHeaderBar({
   location,
   onOpenLocation,
   onOpenSearch,
+  onOpenWhatsApp,
   isVisible,
 }: MobileHeaderBarProps) {
   return (
@@ -47,7 +50,7 @@ export function MobileHeaderBar({
         <Link href="/" aria-label="Kankana Silks home" className="relative block h-10 w-[148px] justify-self-center">
           <Image src="/removed-bg-logo.png" alt="Kankana Silks" fill priority sizes="148px" className="object-contain" />
         </Link>
-        <span aria-hidden="true" className="h-11 w-11" />
+        <button type="button" onClick={onOpenWhatsApp} aria-label="Chat with Kankana Silks on WhatsApp" className="flex h-11 w-11 items-center justify-center rounded-full text-[#25D366] transition-colors hover:bg-black/5 active:scale-95"><WhatsAppIcon className="h-6 w-6" /></button>
       </div>
 
       {!isProductDetailPage && !isCategoryPage && (
