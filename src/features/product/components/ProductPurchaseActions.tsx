@@ -4,6 +4,7 @@ import { Loader2, ShoppingCart, Zap } from "lucide-react";
 import { formatMaskedPrice } from "@/lib/utils/priceMasked";
 import WishlistButton from "@/components/ui/WishlistButton";
 import { ProductRequestStatusButton } from "@/features/product/components/ProductRequestStatusButton";
+import type { ProductLeadMode } from "@/lib/api/lead-capture.api";
 
 interface ProductPurchaseActionsProps {
   productId: string;
@@ -13,6 +14,7 @@ interface ProductPurchaseActionsProps {
   onAddToCart: () => void;
   onBuyNow: () => void;
   onRequestProduct: () => void;
+  onLeadRequest: (mode: ProductLeadMode) => void;
   displayPrice: number;
   basePrice: number;
   discount: number;
@@ -26,6 +28,7 @@ export function ProductDesktopPurchaseActions({
   onAddToCart,
   onBuyNow,
   onRequestProduct,
+  onLeadRequest,
 }: ProductPurchaseActionsProps) {
   return (
     <div className="hidden md:block flex-none pt-3 space-y-2.5 border-t border-gray-200 mt-2">
@@ -38,6 +41,13 @@ export function ProductDesktopPurchaseActions({
           showWhenNoRequest={isOutOfStock}
           className="brand-button w-full rounded-xl py-3 text-sm"
         />
+        <button
+          type="button"
+          onClick={() => onLeadRequest(isOutOfStock ? "availability" : "assistance")}
+          className="w-full rounded-xl border border-[#d8c8bf] bg-white px-4 py-2.5 text-sm font-semibold text-[#5b2433] transition hover:bg-[#fbf7f3]"
+        >
+          {isOutOfStock ? "Email me when available" : "Ask about this saree"}
+        </button>
         {!isOutOfStock ? (
           <>
             <motion.button
@@ -106,6 +116,7 @@ export function ProductMobilePurchaseActions({
   onAddToCart,
   onBuyNow,
   onRequestProduct,
+  onLeadRequest,
   displayPrice,
   basePrice,
   discount,
@@ -147,6 +158,13 @@ export function ProductMobilePurchaseActions({
           showWhenNoRequest={isOutOfStock}
           className="brand-button w-full rounded-xl py-3.5 font-futura-bold text-sm"
         />
+        <button
+          type="button"
+          onClick={() => onLeadRequest(isOutOfStock ? "availability" : "assistance")}
+          className="w-full rounded-xl border border-[#d8c8bf] bg-white px-4 py-2.5 text-sm font-semibold text-[#5b2433]"
+        >
+          {isOutOfStock ? "Email me when available" : "Ask about this saree"}
+        </button>
         {!isOutOfStock ? (
           <>
             {/* Add to Cart */}
