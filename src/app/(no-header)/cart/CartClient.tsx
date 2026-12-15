@@ -1040,7 +1040,22 @@ export default function CartPage() {
                   />
 
                   <CartRecoveryOptIn
-                    items={displayItems}
+                    items={displayItems.map((item: any) => ({
+                      productId:
+                        item.productId != null ? String(item.productId) : undefined,
+                      variantId:
+                        item.variantId != null ? String(item.variantId) : undefined,
+                      quantity: item.quantity,
+                      product:
+                        item.product != null
+                          ? {
+                              id:
+                                item.product.id != null
+                                  ? String(item.product.id)
+                                  : undefined,
+                            }
+                          : undefined,
+                    }))}
                     initialEmail={user?.email ?? ""}
                     initialName={user?.firstName ?? ""}
                   />
