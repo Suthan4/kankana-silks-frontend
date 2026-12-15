@@ -45,14 +45,18 @@ const FAQ: React.FC = () => {
             const isOpen = activeIndex === index;
 
             return (
-              <div
+              <section
                 key={index}
                 className="border border-gray-200 rounded-lg overflow-hidden transition"
               >
                 {/* Question Row */}
                 <button
+                  id={`faq-question-${index + 1}`}
+                  type="button"
+                  aria-expanded={isOpen}
+                  aria-controls={`faq-answer-${index + 1}`}
                   onClick={() => toggleFAQ(index)}
-                  className="w-full flex items-center justify-between px-5 py-4 text-left hover:bg-gray-50 transition"
+                  className="w-full flex items-center justify-between px-5 py-4 text-left hover:bg-gray-50 transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#80505c]"
                 >
                   <span className="font-medium text-gray-900">
                     {faq.question}
@@ -67,6 +71,10 @@ const FAQ: React.FC = () => {
 
                 {/* Answer */}
                 <div
+                  id={`faq-answer-${index + 1}`}
+                  role="region"
+                  aria-labelledby={`faq-question-${index + 1}`}
+                  hidden={!isOpen}
                   className={`grid transition-all duration-300 ease-in-out ${
                     isOpen
                       ? "grid-rows-[1fr] opacity-100"
@@ -79,7 +87,7 @@ const FAQ: React.FC = () => {
                     </div>
                   </div>
                 </div>
-              </div>
+              </section>
             );
           })}
         </div>
