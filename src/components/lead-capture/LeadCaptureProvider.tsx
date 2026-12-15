@@ -5,7 +5,7 @@ import { MessageCircle, X, ArrowUpRight, CheckCircle2, Loader2 } from "lucide-re
 import { trackGenerateLead, trackWhatsAppClick } from "@/lib/marketing/lead-events";
 
 const STORAGE_KEY = "kankana-lead-intent-dismissed";
-const WHATSAPP_PHONE = process.env.NEXT_PUBLIC_STORE_PHONE ?? "";
+const WHATSAPP_PHONE = process.env.NEXT_PUBLIC_STORE_PHONE?.trim() || "+91 63649 45568";
 
 type Props = { pathname: string };
 const makeWhatsAppUrl = (message: string) => {
@@ -71,13 +71,6 @@ export default function LeadCaptureProvider({ pathname }: Props) {
       window.removeEventListener("scroll", onScroll);
     };
   }, [excluded, pathname]);
-
-  const openWhatsApp = (source: string, text: string) => {
-    const url = makeWhatsAppUrl(text);
-    if (!url) return;
-    trackWhatsAppClick(source);
-    window.open(url, "_blank", "noopener,noreferrer");
-  };
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -146,7 +139,7 @@ export default function LeadCaptureProvider({ pathname }: Props) {
                 <button type="submit" disabled={status==="loading"} className="flex w-full items-center justify-center gap-2 rounded-full bg-[#5b2433] px-5 py-3.5 text-sm font-semibold text-white disabled:opacity-60">
                   {status==="loading" ? <Loader2 className="animate-spin" size={17}/> : null}{status==="loading" ? "Sending enquiry…" : "Request personal assistance"}{status!=="loading" ? <ArrowUpRight size={17}/> : null}
                 </button>
-                <p className="text-center text-[11px] text-neutral-500">Prefer chatting? <button type="button" onClick={()=>openWhatsApp("exit_intent_modal","Hello Kankana Silks, I would like personal assistance choosing a silk saree.")} className="font-semibold text-[#5b2433] underline underline-offset-2">Continue on WhatsApp</button></p>
+                <p className="text-center text-[11px] text-neutral-500">Prefer chatting? <a href={makeWhatsAppUrl("Hello Kankana Silks, I would like personal assistance choosing a silk saree.")} target="_blank" rel="noopener noreferrer" onClick={()=>trackWhatsAppClick("exit_intent_modal")} className="font-semibold text-[#5b2433] underline underline-offset-2">Continue on WhatsApp</a></p>
               </form>
             </>}
           </section>
