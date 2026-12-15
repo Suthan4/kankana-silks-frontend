@@ -2,7 +2,6 @@
 
 import { ArrowUpRight, ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
-import { getImageProps } from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Swiper as SwiperInstance } from "swiper";
 import { A11y, Autoplay, Keyboard } from "swiper/modules";
@@ -223,8 +222,37 @@ export default function HeroSection({
     );
   }
 
+  const firstBanner = banners[0];
+
   return (
-    <section
+    <>
+      {firstBanner?.type === MediaType.IMAGE &&
+        (firstBanner.mobileUrl ? (
+          <>
+            <link
+              rel="preload"
+              as="image"
+              href={firstBanner.mobileUrl}
+              fetchPriority="high"
+              media="(max-width: 767px)"
+            />
+            <link
+              rel="preload"
+              as="image"
+              href={firstBanner.url}
+              fetchPriority="high"
+              media="(min-width: 768px)"
+            />
+          </>
+        ) : (
+          <link
+            rel="preload"
+            as="image"
+            href={firstBanner.url}
+            fetchPriority="high"
+          />
+        ))}
+      <section
       data-testid="hero-banner"
       className={`${SECTION_SIZE} isolate overflow-hidden bg-black`}
       aria-roledescription="carousel"
@@ -380,7 +408,8 @@ export default function HeroSection({
           </div>
         </>
       )}
-    </section>
+      </section>
+    </>
   );
 }
 
