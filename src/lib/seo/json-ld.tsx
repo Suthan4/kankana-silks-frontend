@@ -78,7 +78,7 @@ export function productJsonLd(product: Product, canonicalPath: string) {
           ? "https://schema.org/BackOrder"
           : "https://schema.org/OutOfStock";
 
-  const url = \`\${SITE_URL}\${canonicalPath}\`;
+  const url = SITE_URL + canonicalPath;
   const description = product.description?.replace(/\s+/g, " ").trim();
 
   const offerBase = {
