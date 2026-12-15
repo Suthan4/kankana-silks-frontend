@@ -32,31 +32,41 @@ export function breadcrumbJsonLd(items: { name: string; path: string }[]) {
 }
 
 function totalStock(product: Product): number | null {
-  const lists = [
-    product.stock,
-    ...(product.variants ?? []).map((v) => v.stock),
-  ];
-  const known = lists.filter((l): l is NonNullable<typeof l> =>
-    Array.isArray(l),
+  if (product.hasVariants) {
+    const variants = product.variants ?? [];
+    if (variants.length === 0 || variants.some((variant) => !Array.isArray(variant.stock))) {
+      return null;
+    }
+    return variants
+      .flatMap((variant) => variant.stock ?? [])
+      .reduce((sum, stock) => sum + (Number(stock.quantity) || 0), 0);
+  }
+
+  if (!Array.isArray(product.stock)) return null;
+  return product.stock.reduce(
+    (sum, stock) => sum + (Number(stock.quantity) || 0),
+    0,
   );
-  if (known.length === 0) return null; // stock data not returned: do not guess
-  return known.flat().reduce((sum, s) => sum + (Number(s.quantity) || 0), 0);
 }
 
 /**
- * Product + Offer schema built only from data shown on the page.
- * Ratings are intentionally omitted: the API exposes a review COUNT but no
- * average, and rating markup must reflect real, visible reviews.
+ * Product and offer markup uses the canonical product URL. The current product
+ * page selects variants client-side without a crawlable, preselected variant
+ * URL, so we deliberately do not emit ProductGroup/hasVariant markup yet.
+ * Ratings are omitted because the API does not expose a verified average.
  */
 export function productJsonLd(product: Product, canonicalPath: string) {
   const images = (product.media ?? [])
-    .filter((m) => m.type === "IMAGE" && m.url)
-    .map((m) => m.url);
+    .filter((media) => media.type === "IMAGE" && media.url)
+    .map((media) => media.url);
 
-  const prices = [
-    Number(product.sellingPrice),
-    ...(product.variants ?? []).map((v) => Number(v.sellingPrice ?? v.price)),
-  ].filter((n) => Number.isFinite(n) && n > 0);
+  const prices = product.hasVariants
+    ? (product.variants ?? [])
+        .map((variant) => Number(variant.sellingPrice ?? variant.price))
+        .filter((price) => Number.isFinite(price) && price > 0)
+    : [Number(product.sellingPrice)].filter(
+        (price) => Number.isFinite(price) && price > 0,
+      );
 
   const stock = totalStock(product);
   const availability =
@@ -68,8 +78,33 @@ export function productJsonLd(product: Product, canonicalPath: string) {
           ? "https://schema.org/BackOrder"
           : "https://schema.org/OutOfStock";
 
-  const url = `${SITE_URL}${canonicalPath}`;
+  const url = \`\${SITE_URL}\${canonicalPath}\`;
   const description = product.description?.replace(/\s+/g, " ").trim();
+
+  const offerBase = {
+    url,
+    priceCurrency: "INR",
+    ...(availability ? { availability } : {}),
+    itemCondition: "https://schema.org/NewCondition",
+    seller: { "@type": "Organization", name: "Kankana Silks" },
+  };
+
+  const offers =
+    prices.length === 0
+      ? undefined
+      : product.hasVariants && prices.length > 1
+        ? {
+            "@type": "AggregateOffer",
+            ...offerBase,
+            lowPrice: Math.min(...prices).toFixed(2),
+            highPrice: Math.max(...prices).toFixed(2),
+            offerCount: prices.length,
+          }
+        : {
+            "@type": "Offer",
+            ...offerBase,
+            price: prices[0].toFixed(2),
+          };
 
   return {
     "@context": "https://schema.org",
@@ -81,18 +116,6 @@ export function productJsonLd(product: Product, canonicalPath: string) {
     url,
     brand: { "@type": "Brand", name: "Kankana Silks" },
     ...(product.category?.name ? { category: product.category.name } : {}),
-    ...(prices.length
-      ? {
-          offers: {
-            "@type": "Offer",
-            url,
-            priceCurrency: "INR",
-            price: Math.min(...prices).toFixed(2),
-            ...(availability ? { availability } : {}),
-            itemCondition: "https://schema.org/NewCondition",
-            seller: { "@type": "Organization", name: "Kankana Silks" },
-          },
-        }
-      : {}),
+    ...(offers ? { offers } : {}),
   };
 }
