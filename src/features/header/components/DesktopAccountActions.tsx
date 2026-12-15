@@ -3,7 +3,8 @@
 import { useRef } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import Link from "next/link";
-import { ChevronDown, MessageCircle, Search, User } from "lucide-react";
+import { ChevronDown, Search, User } from "lucide-react";
+import WhatsAppIcon from "@/components/ui/WhatsAppIcon";
 import { useOnClickOutside } from "@/hooks/useClickOutside";
 import type { User as AuthUser } from "@/store/useAuthModalStore";
 import type { HeaderQuickLink } from "./MobileBottomNavigation";
@@ -52,7 +53,7 @@ export function DesktopAccountActions({
 
         <div className="group relative">
           <motion.button type="button" whileHover={{ scale: 0.92 }} whileTap={{ scale: 0.86 }} onClick={() => window.open("https://api.whatsapp.com/send?phone=916364945568&text=Hello%20Kankana%20Silks,%20I%E2%80%99m%20interested%20in%20exploring%20your%20saree%20collection.", "_blank")} aria-label="Chat with us on WhatsApp" className={`flex h-10 w-10 items-center justify-center transition-colors duration-300 ${isHeaderWhite ? "text-gray-700 hover:text-black" : "text-white"}`}>
-            <MessageCircle style={{ width: "20px", height: "20px" }} />
+            <WhatsAppIcon className="h-[21px] w-[21px]" />
           </motion.button>
           <span className="pointer-events-none absolute left-1/2 top-full z-[50] mt-0.5 -translate-x-1/2 -translate-y-1 whitespace-nowrap rounded-full bg-black/95 px-3 py-1.5 text-[10px] font-medium tracking-[0.08em] text-white opacity-0 shadow-lg transition-all duration-200 group-hover:translate-y-0 group-hover:opacity-100">
             Connect on WhatsApp
