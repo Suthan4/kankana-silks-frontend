@@ -9,25 +9,31 @@ import { API_BASE_URL } from "@/lib/config/api";
 export const CATEGORY_PAGE_LIMIT = 12;
 const CATALOG_REVALIDATE_SECONDS = 60;
 
+/**
+ * A genuine 404 means the requested catalog resource does not exist.
+ * Upstream failures must not be converted into null: route callers interpret
+ * null as "not found", which can incorrectly emit noindex/404 for a live page
+ * during a temporary API outage.
+ */
 async function apiGet<T>(
   path: string,
   tags: string[],
 ): Promise<T | null> {
-  try {
-    const response = await fetch(`${API_BASE_URL}${path}`, {
-      headers: { "Content-Type": "application/json" },
-      next: {
-        revalidate: CATALOG_REVALIDATE_SECONDS,
-        tags,
-      },
-    });
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    headers: { "Content-Type": "application/json" },
+    next: {
+      revalidate: CATALOG_REVALIDATE_SECONDS,
+      tags,
+    },
+  });
 
-    if (!response.ok) return null;
-    return (await response.json()) as T;
-  } catch (error) {
-    console.error(`Error fetching ${path}:`, error);
-    return null;
+  if (response.status === 404) return null;
+
+  if (!response.ok) {
+    throw new Error(`Catalog API request failed: ${path} (${response.status})`);
   }
+
+  return (await response.json()) as T;
 }
 
 export const getProductBySlug = cache(
