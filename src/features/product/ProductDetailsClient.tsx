@@ -29,6 +29,8 @@ import { useProductDelivery } from "@/features/product/hooks/useProductDelivery"
 import { useProductCart } from "@/features/product/hooks/useProductCart";
 import { getProductStock } from "@/features/product/utils/productStockAdapter";
 import { canIncreaseCartItemQuantity } from "@/lib/utils/cartStock";
+import ProductLeadDrawer from "@/features/product/components/ProductLeadDrawer";
+import type { ProductLeadMode } from "@/lib/api/lead-capture.api";
 
 interface ProductDetailsClientProps {
   initialProduct: Product;
@@ -77,6 +79,8 @@ export default function ProductDetailsClient({
   const [isVideoModalOpen, setIsVideoModalOpen] = useState(false);
   const [hasOpenedRequestModal, setHasOpenedRequestModal] = useState(false);
   const [hasOpenedVideoModal, setHasOpenedVideoModal] = useState(false);
+  const [isProductLeadOpen, setIsProductLeadOpen] = useState(false);
+  const [productLeadMode, setProductLeadMode] = useState<ProductLeadMode>("assistance");
 
   const { item: stockItem, state: stockState, message: stockMessage } = getProductStock({
     product,
@@ -163,6 +167,20 @@ export default function ProductDetailsClient({
     }
     setHasOpenedRequestModal(true);
     setIsRequestModalOpen(true);
+  };
+
+  const openProductAssistance = () => {
+    setProductLeadMode("assistance");
+    setIsProductLeadOpen(true);
+  };
+
+  const openAvailabilityAlert = () => {
+    if (hasVariants && !selectedVariant) {
+      toast.info("Please select the product option you want an availability alert for.");
+      return;
+    }
+    setProductLeadMode("availability");
+    setIsProductLeadOpen(true);
   };
 
   const handleAddToCart = (
@@ -379,6 +397,25 @@ export default function ProductDetailsClient({
                   stockMessage={stockMessage}
                 />
 
+                <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[#eadfd7] bg-white/80 p-3">
+                  <button
+                    type="button"
+                    onClick={openProductAssistance}
+                    className="rounded-full border border-[#d9c8be] px-4 py-2 text-xs font-semibold text-[#5b2433] transition hover:bg-[#fbf6f1] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#80505c]"
+                  >
+                    Need help choosing?
+                  </button>
+                  {isOutOfStock ? (
+                    <button
+                      type="button"
+                      onClick={openAvailabilityAlert}
+                      className="rounded-full bg-[#5b2433] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#47202b] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#80505c]"
+                    >
+                      Email me when available
+                    </button>
+                  ) : null}
+                </div>
+
                 <ProductDeliveryChecker
                   isOutOfStock={isOutOfStock}
                   pincode={pincode}
@@ -441,6 +478,14 @@ export default function ProductDetailsClient({
           <RelatedProductsSection categoryId={product.categoryId} productId={product.id} />
         </div>
       </div>
+
+      <ProductLeadDrawer
+        open={isProductLeadOpen}
+        mode={productLeadMode}
+        product={product}
+        variant={selectedVariant}
+        onClose={() => setIsProductLeadOpen(false)}
+      />
 
       {hasOpenedRequestModal && (
         <ProductRequestModal
