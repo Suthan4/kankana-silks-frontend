@@ -58,7 +58,7 @@ export default function CartRecoveryClient() {
     for (const saved of items) {
       try {
         const response = await productApi.getProductById(saved.productId);
-        const product = response.data?.data;
+        const product = response.data;
         if (!product?.isActive) continue;
 
         const variant = saved.variantId
