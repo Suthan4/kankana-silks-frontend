@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import Header from "./header";
+import FirstOrderOfferPrompt from "./lead-capture/FirstOrderOfferPrompt";
 
 // Routes that render their own header (or none at all).
 const HIDE_HEADER_ROUTES = new Set([
@@ -30,6 +31,7 @@ export default function ClientLayout({
     <>
       {!HIDE_HEADER_ROUTES.has(pathname) && <Header />}
       {children}
+      <FirstOrderOfferPrompt pathname={pathname} />
     </>
   );
 }
