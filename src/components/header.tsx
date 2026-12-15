@@ -34,6 +34,14 @@ function Header() {
     setIsSearchOpen(true);
   }, []);
 
+  const openWhatsApp = useCallback(() => {
+    window.open(
+      "https://api.whatsapp.com/send?phone=916364945568&text=Hello%20Kankana%20Silks,%20I%E2%80%99m%20interested%20in%20exploring%20your%20saree%20collection.",
+      "_blank",
+      "noopener,noreferrer",
+    );
+  }, []);
+
   const setHeaderConsultationOpen = useCallback((open: boolean) => {
     if (open) setHasOpenedVideoModal(true);
     setIsModalOpen(open);
@@ -155,6 +163,7 @@ function Header() {
         location={locationState.location}
         onOpenLocation={() => setLocationModalOpen(true)}
         onOpenSearch={openSearch}
+        onOpenWhatsApp={openWhatsApp}
         isVisible={showMobileHeader || mobileMenuOpen || locationModalOpen}
       />
       <MobileLocationSheet
