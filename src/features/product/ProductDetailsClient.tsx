@@ -443,6 +443,9 @@ export default function ProductDetailsClient({
                 onAddToCart={() => handleAddToCart(product, selectedVariant)}
                 onBuyNow={handleBuyNow}
                 onRequestProduct={handleRequestProduct}
+                onLeadRequest={(mode: ProductLeadMode) =>
+                  mode === "availability" ? openAvailabilityAlert() : openProductAssistance()
+                }
                 displayPrice={displayPrice}
                 basePrice={basePrice}
                 discount={discount}
@@ -466,6 +469,9 @@ export default function ProductDetailsClient({
         onAddToCart={() => handleAddToCart(product, selectedVariant)}
         onBuyNow={handleBuyNow}
         onRequestProduct={handleRequestProduct}
+        onLeadRequest={(mode: ProductLeadMode) =>
+          mode === "availability" ? openAvailabilityAlert() : openProductAssistance()
+        }
         displayPrice={displayPrice}
         basePrice={basePrice}
         discount={discount}
