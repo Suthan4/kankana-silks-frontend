@@ -362,6 +362,13 @@ export function ZoomGallery({
               </div>
             )}
 
+            <WishlistButton
+              productId={product.id}
+              variant="icon"
+              size="md"
+              className="absolute right-3 top-3 z-20 border border-white/80 bg-white/95 text-stone-800 shadow-md backdrop-blur hover:bg-white md:right-4 md:top-4"
+            />
+
             {images.length > 1 && (
               <>
                 <button
