@@ -397,15 +397,8 @@ export default function ProductDetailsClient({
                   stockMessage={stockMessage}
                 />
 
-                <div className="flex flex-wrap items-center gap-2 rounded-xl border border-[#eadfd7] bg-white/80 p-3">
-                  <button
-                    type="button"
-                    onClick={openProductAssistance}
-                    className="rounded-full border border-[#d9c8be] px-4 py-2 text-xs font-semibold text-[#5b2433] transition hover:bg-[#fbf6f1] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#80505c]"
-                  >
-                    Need help choosing?
-                  </button>
-                  {isOutOfStock ? (
+                {isOutOfStock ? (
+                  <div className="flex items-center">
                     <button
                       type="button"
                       onClick={openAvailabilityAlert}
@@ -413,8 +406,8 @@ export default function ProductDetailsClient({
                     >
                       Email me when available
                     </button>
-                  ) : null}
-                </div>
+                  </div>
+                ) : null}
 
                 <ProductDeliveryChecker
                   isOutOfStock={isOutOfStock}
@@ -443,10 +436,7 @@ export default function ProductDetailsClient({
                 onAddToCart={() => handleAddToCart(product, selectedVariant)}
                 onBuyNow={handleBuyNow}
                 onRequestProduct={handleRequestProduct}
-                onLeadRequest={(mode: ProductLeadMode) =>
-                  mode === "availability" ? openAvailabilityAlert() : openProductAssistance()
-                }
-                displayPrice={displayPrice}
+        displayPrice={displayPrice}
                 basePrice={basePrice}
                 discount={discount}
               />
@@ -469,9 +459,6 @@ export default function ProductDetailsClient({
         onAddToCart={() => handleAddToCart(product, selectedVariant)}
         onBuyNow={handleBuyNow}
         onRequestProduct={handleRequestProduct}
-        onLeadRequest={(mode: ProductLeadMode) =>
-          mode === "availability" ? openAvailabilityAlert() : openProductAssistance()
-        }
         displayPrice={displayPrice}
         basePrice={basePrice}
         discount={discount}
