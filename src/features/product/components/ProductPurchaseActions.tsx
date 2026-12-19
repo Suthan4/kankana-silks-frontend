@@ -3,7 +3,6 @@ import { motion } from "framer-motion";
 import { Loader2, ShoppingCart, Zap } from "lucide-react";
 import { formatMaskedPrice } from "@/lib/utils/priceMasked";
 import { ProductRequestStatusButton } from "@/features/product/components/ProductRequestStatusButton";
-import type { ProductLeadMode } from "@/lib/api/lead-capture.api";
 
 interface ProductPurchaseActionsProps {
   productId: string;
@@ -13,7 +12,6 @@ interface ProductPurchaseActionsProps {
   onAddToCart: () => void;
   onBuyNow: () => void;
   onRequestProduct: () => void;
-  onLeadRequest: (mode: ProductLeadMode) => void;
   displayPrice: number;
   basePrice: number;
   discount: number;
@@ -27,7 +25,6 @@ export function ProductDesktopPurchaseActions({
   onAddToCart,
   onBuyNow,
   onRequestProduct,
-  onLeadRequest,
 }: ProductPurchaseActionsProps) {
   return (
     <div className="hidden md:block flex-none pt-3 space-y-2.5 border-t border-gray-200 mt-2">
