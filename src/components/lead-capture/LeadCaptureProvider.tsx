@@ -39,9 +39,22 @@ export default function LeadCaptureProvider({ pathname }: Props) {
   >("idle");
   const [error, setError] = useState("");
 
-  const excluded = ["/checkout", "/cart", "/login", "/register"].some(
-    (route) => pathname === route || pathname.startsWith(route + "/"),
-  );
+  // The floating assistance CTA is intentionally limited to the
+  // homepage and informational/legal pages. Keep it off shopping flows
+  // such as product details, cart, checkout, wishlist and account pages.
+  const allowedRoutes = new Set([
+    "/",
+    "/about-us",
+    "/contact-us",
+    "/faq",
+    "/return-policy",
+    "/cancellation-policy",
+    "/shipping-policy",
+    "/privacy-policy",
+    "/terms-and-conditions",
+    "/product-details-appearance",
+  ]);
+  const isAllowedPage = allowedRoutes.has(pathname);
 
   // Keep the floating lead CTA above the fixed mobile navigation only on
   // routes where that navigation is actually rendered by Header.
@@ -62,7 +75,7 @@ export default function LeadCaptureProvider({ pathname }: Props) {
   }, []);
 
   useEffect(() => {
-    if (excluded) return;
+    if (!isAllowedPage) return;
     let fired = false;
     const show = () => {
       if (fired) return;
@@ -92,7 +105,7 @@ export default function LeadCaptureProvider({ pathname }: Props) {
       document.removeEventListener("mouseleave", onMouseLeave);
       window.removeEventListener("scroll", onScroll);
     };
-  }, [excluded, pathname]);
+  }, [isAllowedPage, pathname]);
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -136,7 +149,7 @@ export default function LeadCaptureProvider({ pathname }: Props) {
     }
   };
 
-  if (excluded) return null;
+  if (!isAllowedPage) return null;
   return (
     <>
       <button
