@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import SmartImage from "@/components/common/smartImage";
+import WishlistButton from "@/components/ui/WishlistButton";
 import { AnimatePresence, motion } from "framer-motion";
 import { ModalScrollLock } from "@/components/ui/ModalScrollLock";
 import { Portal } from "@/components/ui/Portal";
@@ -229,6 +230,15 @@ export function ZoomGallery({
                         {discount}% OFF
                       </div>
                     )}
+
+                  {idx === selectedImageIndex && (
+                    <WishlistButton
+                      productId={product.id}
+                      variant="icon"
+                      size="md"
+                      className="absolute right-3 top-9 z-20 border border-white/80 bg-white/95 text-stone-800 shadow-md backdrop-blur hover:bg-white"
+                    />
+                  )}
 
                   {idx === selectedImageIndex && (
                     <button
