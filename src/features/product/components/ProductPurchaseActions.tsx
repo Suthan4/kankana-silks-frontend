@@ -2,7 +2,6 @@
 import { motion } from "framer-motion";
 import { Loader2, ShoppingCart, Zap } from "lucide-react";
 import { formatMaskedPrice } from "@/lib/utils/priceMasked";
-import WishlistButton from "@/components/ui/WishlistButton";
 import { ProductRequestStatusButton } from "@/features/product/components/ProductRequestStatusButton";
 import type { ProductLeadMode } from "@/lib/api/lead-capture.api";
 
@@ -73,12 +72,6 @@ export function ProductDesktopPurchaseActions({
             </motion.button>
           </>
         ) : null}
-        <WishlistButton
-          productId={productId}
-          variant="icon"
-          size="md"
-          className="bg-white hover:bg-gray-100 shadow border border-gray-200 rounded-xl px-3"
-        />
       </div>
 
       {/* Trust badges */}
