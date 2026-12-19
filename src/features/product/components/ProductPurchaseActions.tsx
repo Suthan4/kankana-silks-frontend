@@ -41,13 +41,6 @@ export function ProductDesktopPurchaseActions({
           showWhenNoRequest={isOutOfStock}
           className="brand-button w-full rounded-xl py-3 text-sm"
         />
-        <button
-          type="button"
-          onClick={() => onLeadRequest(isOutOfStock ? "availability" : "assistance")}
-          className="w-full rounded-xl border border-[#d8c8bf] bg-white px-4 py-2.5 text-sm font-semibold text-[#5b2433] transition hover:bg-[#fbf7f3]"
-        >
-          {isOutOfStock ? "Email me when available" : "Ask about this saree"}
-        </button>
         {!isOutOfStock ? (
           <>
             <motion.button
