@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import type React from "react";
 import type { Metadata } from "next";
 import { GoogleAnalytics } from "@next/third-parties/google";
+import Script from "next/script";
 
 // @ts-ignore Next.js processes this stylesheet import during the build.
 import "./globals.css";
@@ -31,6 +32,10 @@ const SITE_LOGO = SITE_URL + "/kankana-silks-logo.png";
 const GA_MEASUREMENT_ID = process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID?.trim();
 
 const isValidGAId = /^G-[A-Z0-9]+$/i.test(GA_MEASUREMENT_ID ?? "");
+
+// Microsoft Clarity Configuration
+const CLARITY_PROJECT_ID = process.env.NEXT_PUBLIC_CLARITY_ID?.trim();
+const isValidClarityId = /^[a-z0-9]+$/i.test(CLARITY_PROJECT_ID ?? "");
 
 // --------------------------------------------------
 // SEO Metadata
@@ -277,6 +282,19 @@ export default function RootLayout({
         {/* Google Analytics 4 */}
         {isValidGAId && GA_MEASUREMENT_ID && (
           <GoogleAnalytics gaId={GA_MEASUREMENT_ID} />
+        )}
+
+        {/* Microsoft Clarity - enabled only when a valid project ID is configured */}
+        {isValidClarityId && CLARITY_PROJECT_ID && (
+          <Script id="microsoft-clarity" strategy="afterInteractive">
+            {`
+              (function(c,l,a,r,i,t,y){
+                c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
+                t=l.createElement(r);t.async=1;t.src="https://www.clarity.ms/tag/"+i;
+                y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);
+              })(window, document, "clarity", "script", "${CLARITY_PROJECT_ID}");
+            `}
+          </Script>
         )}
       </body>
     </html>
