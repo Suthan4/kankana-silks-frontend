@@ -1,21 +1,26 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type { HomeSection, Product } from "@/lib/api/home-section.api";
+import type { CartLineLike } from "@/lib/utils/cartItems";
+import { mergeCartLines } from "@/lib/utils/cartItems";
 import SmartImage from "../common/smartImage";
 import Link from "next/link";
-import { ShoppingCart, Zap } from "lucide-react";
+import { Minus, Plus, ShoppingCart, Zap } from "lucide-react";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import WishlistButton from "@/components/ui/WishlistButton";
 import HomeSectionHeading from "../common/homeSectionHeading";
 import { useCartStore } from "@/store/useCartStore";
 import { useCartDrawer } from "@/store/useCartDrawer";
 import { useAuthModal } from "@/store/useAuthModalStore";
 import { cartApi } from "@/lib/api/cart.api";
+import { cartKeys, cartQueryPolicy } from "@/lib/query/cartQuery";
 import {
+  canIncreaseCartItemQuantity,
   getCartItemStockMessage,
+  getCartItemStockState,
   getProductStockLabel,
   getProductStockOverview,
 } from "@/lib/utils/cartStock";
@@ -30,10 +35,28 @@ function ProductGrid({
 }) {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { addItem: addToLocalCart } = useCartStore();
+  const localItems = useCartStore((state) => state.items);
+  const addToLocalCart = useCartStore((state) => state.addItem);
+  const updateLocalQuantity = useCartStore((state) => state.updateQuantity);
+  const removeLocalItem = useCartStore((state) => state.removeItem);
   const { open: openCartDrawer } = useCartDrawer();
   const { user } = useAuthModal();
-  const [addingProductId, setAddingProductId] = useState<string | null>(null);
+  const [busyProductId, setBusyProductId] = useState<string | null>(null);
+
+  const { data: serverCart, isLoading: isServerCartLoading } = useQuery({
+    queryKey: cartKeys.user(user?.id),
+    queryFn: async () => {
+      const response = await cartApi.getCart();
+      return response?.data?.data ?? response?.data ?? response;
+    },
+    enabled: !!user,
+    ...cartQueryPolicy,
+  });
+
+  const cartItems = useMemo(
+    () => mergeCartLines(user ? (serverCart?.items ?? []) : localItems),
+    [user, serverCart?.items, localItems],
+  );
 
   if (!section.products?.length) return null;
 
@@ -42,11 +65,15 @@ function ProductGrid({
       ? section.products.slice(0, section.limit)
       : section.products;
 
-  // Keep Tailwind class names statically detectable. The final row always
-  // expands to the available width (e.g. four products use four columns).
+  // The final row fills the available width. Four products use four columns,
+  // rather than leaving an unused fifth-column gap.
   const gridColumns = [
     products.length === 1 ? "grid-cols-1" : "grid-cols-2",
-    products.length >= 3 ? "md:grid-cols-3" : products.length === 2 ? "md:grid-cols-2" : "md:grid-cols-1",
+    products.length >= 3
+      ? "md:grid-cols-3"
+      : products.length === 2
+        ? "md:grid-cols-2"
+        : "md:grid-cols-1",
     products.length >= 5
       ? "xl:grid-cols-5"
       : products.length === 4
@@ -62,6 +89,42 @@ function ProductGrid({
     router.push(`/${product.category.slug}/${product.slug}`);
   };
 
+  const getSimpleProductCartItem = (productId: string): CartLineLike | null =>
+    cartItems.find(
+      (item) =>
+        String(item.productId ?? item.product?.id ?? "") === productId &&
+        String(item.variantId ?? item.variant?.id ?? "") === "",
+    ) ?? null;
+
+  const createLocalCartItem = (product: Product) => ({
+    id: crypto.randomUUID(),
+    cartId: "local",
+    productId: product.id,
+    variantId: null,
+    quantity: 1,
+    product: {
+      id: product.id,
+      name: product.name,
+      slug: product.slug,
+      categoryId: product.category.id,
+      isActive: product.isActive,
+      hasVariants: product.hasVariants ?? false,
+      sellingPrice: Number(product.sellingPrice),
+      basePrice: Number(product.basePrice),
+      media: (product.media || []).map((media) => ({
+        url: media.url,
+        altText: product.name,
+      })),
+      allowOutOfStockOrders: product.allowOutOfStockOrders ?? false,
+      stock:
+        product.stock?.map((item) => ({
+          ...item,
+          lowStockThreshold: item.lowStockThreshold ?? 0,
+        })) || [],
+    },
+    variant: null,
+  });
+
   const addProduct = async (product: Product, buyNow = false) => {
     const stock = getProductStockOverview(product);
     if (stock.isOutOfStock) {
@@ -72,41 +135,21 @@ function ProductGrid({
       return;
     }
 
-    // Products with variants must use the existing variant-selection flow.
+    // A variable product must go through the existing variant-selection page.
     if (product.hasVariants) {
       viewProduct(product);
       return;
     }
 
-    setAddingProductId(product.id);
-    try {
-      addToLocalCart({
-        id: crypto.randomUUID(),
-        cartId: "local",
-        productId: product.id,
-        variantId: null,
-        quantity: 1,
-        product: {
-          id: product.id,
-          name: product.name,
-          slug: product.slug,
-          categoryId: product.category.id,
-          sellingPrice: Number(product.sellingPrice),
-          basePrice: Number(product.basePrice),
-          media: product.media || [],
-          allowOutOfStockOrders: product.allowOutOfStockOrders ?? false,
-          stock:
-            product.stock?.map((item: any) => ({
-              ...item,
-              lowStockThreshold: item.lowStockThreshold ?? 0,
-            })) || [],
-        },
-        variant: null,
-      });
+    if (user && isServerCartLoading) return;
 
+    setBusyProductId(product.id);
+    try {
       if (user) {
         await cartApi.addToCart({ productId: product.id, quantity: 1 });
-        await queryClient.invalidateQueries({ queryKey: ["cartApi"] });
+        await queryClient.invalidateQueries({ queryKey: cartKeys.all });
+      } else {
+        addToLocalCart(createLocalCartItem(product));
       }
 
       if (buyNow) {
@@ -119,7 +162,54 @@ function ProductGrid({
     } catch {
       toast.error("Failed to add product. Please try again.");
     } finally {
-      setAddingProductId(null);
+      setBusyProductId(null);
+    }
+  };
+
+  const changeQuantity = async (
+    product: Product,
+    cartItem: CartLineLike,
+    nextQuantity: number,
+  ) => {
+    if (busyProductId === product.id) return;
+
+    const currentQuantity = Number(cartItem.quantity ?? 0);
+    if (nextQuantity > currentQuantity) {
+      const stock = getCartItemStockState(cartItem);
+      if (!canIncreaseCartItemQuantity(cartItem, nextQuantity)) {
+        toast.error(
+          !stock.hasStockData
+            ? "Stock availability could not be verified. Please refresh your cart."
+            : stock.isOutOfStock
+              ? "This product is out of stock."
+              : stock.isLimited
+                ? "Only one item can be ordered at this time."
+                : `Only ${stock.maxAllowed} item(s) are available.`,
+        );
+        return;
+      }
+    }
+
+    setBusyProductId(product.id);
+    try {
+      if (user) {
+        if (nextQuantity <= 0) {
+          await cartApi.removeFromCart(String(cartItem.id));
+        } else {
+          await cartApi.updateCartItem(String(cartItem.id), {
+            quantity: nextQuantity,
+          });
+        }
+        await queryClient.invalidateQueries({ queryKey: cartKeys.all });
+      } else if (nextQuantity <= 0) {
+        removeLocalItem(String(cartItem.id));
+      } else {
+        updateLocalQuantity(String(cartItem.id), nextQuantity);
+      }
+    } catch {
+      toast.error("Failed to update cart quantity. Please try again.");
+    } finally {
+      setBusyProductId(null);
     }
   };
 
@@ -150,8 +240,18 @@ function ProductGrid({
               basePrice > sellingPrice
                 ? Math.round(((basePrice - sellingPrice) / basePrice) * 100)
                 : 0;
-            const isAdding = addingProductId === product.id;
+            const cartItem = product.hasVariants
+              ? null
+              : getSimpleProductCartItem(product.id);
+            const quantity = Math.max(0, Number(cartItem?.quantity ?? 0));
+            const stockState = cartItem
+              ? getCartItemStockState(cartItem)
+              : null;
+            const isBusy = busyProductId === product.id;
             const isOutOfStock = stockOverview.isOutOfStock;
+            const canIncrease = cartItem
+              ? canIncreaseCartItemQuantity(cartItem, quantity + 1)
+              : false;
 
             return (
               <article key={product.id} className="group flex min-w-0 flex-col bg-white">
@@ -222,19 +322,70 @@ function ProductGrid({
                   )}
 
                   <div className="mt-2 grid grid-cols-2 gap-1.5 sm:mt-3 sm:gap-2">
+                    {cartItem && !product.hasVariants ? (
+                      <div
+                        className="col-span-1 inline-flex min-h-9 items-center justify-between border border-[#762638] text-[#762638] sm:min-h-10"
+                        aria-label={`${product.name} quantity in cart: ${quantity}`}
+                      >
+                        <button
+                          type="button"
+                          disabled={isBusy}
+                          onClick={() => changeQuantity(product, cartItem, quantity - 1)}
+                          aria-label={`Decrease ${product.name} quantity`}
+                          className="flex h-full min-w-7 items-center justify-center px-1 transition-colors hover:bg-[#762638]/10 disabled:opacity-50 sm:min-w-9"
+                        >
+                          <Minus size={13} />
+                        </button>
+                        <span className="min-w-4 text-center text-xs font-semibold tabular-nums sm:text-sm">
+                          {quantity}
+                        </span>
+                        <button
+                          type="button"
+                          disabled={isBusy || !canIncrease}
+                          onClick={() => changeQuantity(product, cartItem, quantity + 1)}
+                          aria-label={`Increase ${product.name} quantity`}
+                          title={
+                            !canIncrease && stockState
+                              ? stockState.isLimited
+                                ? "Only one item can be ordered"
+                                : `Maximum available quantity: ${stockState.maxAllowed}`
+                              : "Increase quantity"
+                          }
+                          className="flex h-full min-w-7 items-center justify-center px-1 transition-colors hover:bg-[#762638]/10 disabled:cursor-not-allowed disabled:opacity-40 sm:min-w-9"
+                        >
+                          <Plus size={13} />
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={isBusy || isOutOfStock || (user && isServerCartLoading)}
+                        onClick={() =>
+                          product.hasVariants
+                            ? viewProduct(product)
+                            : addProduct(product)
+                        }
+                        className="inline-flex min-h-9 items-center justify-center gap-1 border border-[#762638] px-1.5 text-[10px] font-semibold text-[#762638] transition-colors hover:bg-[#762638] hover:text-white disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-10 sm:gap-1.5 sm:px-2 sm:text-xs"
+                        aria-label={
+                          product.hasVariants
+                            ? `Choose options for ${product.name}`
+                            : `Add ${product.name} to cart`
+                        }
+                      >
+                        <ShoppingCart size={13} />
+                        <span>
+                          {isBusy
+                            ? "Adding…"
+                            : product.hasVariants
+                              ? "Choose options"
+                              : "Add to Cart"}
+                        </span>
+                      </button>
+                    )}
+
                     <button
                       type="button"
-                      disabled={isAdding || isOutOfStock}
-                      onClick={() => addProduct(product)}
-                      className="inline-flex min-h-9 items-center justify-center gap-1 border border-[#762638] px-1.5 text-[10px] font-semibold text-[#762638] transition-colors hover:bg-[#762638] hover:text-white disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-10 sm:gap-1.5 sm:px-2 sm:text-xs"
-                      aria-label={`Add ${product.name} to cart`}
-                    >
-                      <ShoppingCart size={13} />
-                      <span>{isAdding ? "Adding…" : "Add to Cart"}</span>
-                    </button>
-                    <button
-                      type="button"
-                      disabled={isAdding || isOutOfStock}
+                      disabled={isBusy || isOutOfStock}
                       onClick={() => addProduct(product, true)}
                       className="inline-flex min-h-9 items-center justify-center gap-1 bg-[#762638] px-1.5 text-[10px] font-semibold text-white transition-colors hover:bg-[#5d1d2c] disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-10 sm:gap-1.5 sm:px-2 sm:text-xs"
                       aria-label={`Buy ${product.name} now`}
