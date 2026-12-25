@@ -415,15 +415,10 @@ export default function LandingPage({
     if (hasProducts) {
       if (layout === "carousel" && normalizeTitle(section) !== HANDPICKED) {
         return (
-          <ProductCarousel
+          <ProductGrid
             key={section.id}
-            title={displayTitle}
-            subtitle={section.subtitle}
-            products={section.products}
-            backgroundColor={section.backgroundColor}
-            textColor={section.textColor}
-            showTitle={section.showTitle}
-            showSubtitle={section.showSubtitle}
+            section={sectionWithTitle}
+            eagerCount={index === 0 ? 2 : 0}
           />
         );
       }
