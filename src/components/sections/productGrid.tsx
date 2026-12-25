@@ -69,11 +69,13 @@ function ProductGrid({
   // rather than leaving an unused fifth-column gap.
   const gridColumns = [
     products.length === 1 ? "grid-cols-1" : "grid-cols-2",
-    products.length >= 3
-      ? "md:grid-cols-3"
-      : products.length === 2
-        ? "md:grid-cols-2"
-        : "md:grid-cols-1",
+    products.length === 4
+      ? "md:grid-cols-4"
+      : products.length >= 3
+        ? "md:grid-cols-3"
+        : products.length === 2
+          ? "md:grid-cols-2"
+          : "md:grid-cols-1",
     products.length >= 5
       ? "xl:grid-cols-5"
       : products.length === 4
