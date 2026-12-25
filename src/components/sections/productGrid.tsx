@@ -1,26 +1,25 @@
 "use client";
 
 import { useState } from "react";
-import { Swiper, SwiperSlide } from "swiper/react";
-import "swiper/css";
-import type { Swiper as SwiperType } from "swiper";
-import type { HomeSection } from "@/lib/api/home-section.api";
+import type { HomeSection, Product } from "@/lib/api/home-section.api";
 import SmartImage from "../common/smartImage";
 import Link from "next/link";
+import { ShoppingCart, Zap } from "lucide-react";
+import { toast } from "sonner";
+import { useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import WishlistButton from "@/components/ui/WishlistButton";
 import HomeSectionHeading from "../common/homeSectionHeading";
-import { getProductStockLabel, getProductStockOverview } from "@/lib/utils/cartStock";
+import { useCartStore } from "@/store/useCartStore";
+import { useCartDrawer } from "@/store/useCartDrawer";
+import { useAuthModal } from "@/store/useAuthModalStore";
+import { cartApi } from "@/lib/api/cart.api";
+import {
+  getCartItemStockMessage,
+  getProductStockLabel,
+  getProductStockOverview,
+} from "@/lib/utils/cartStock";
 import { formatMaskedPrice } from "@/lib/utils/priceMasked";
-
-// Keep slide dimensions stable before and after Swiper initialisation.
-// The width already accounts for the gap between mobile slides.
-const SLIDE_CLASS =
-  "!w-[calc((100%-0.75rem)/2)] md:!w-[calc((100%-2.5rem)/3)] lg:!w-[calc((100%-4.5rem)/4)]";
-
-const HANDPICKED_SLIDE_CLASS = "!w-[calc((100%-0.75rem)/2)] md:!w-[240px] lg:!w-[270px] xl:!w-[290px]";
-
-const arrowClass =
-  "absolute top-1/3 z-20 hidden h-11 w-11 items-center justify-center rounded-full bg-white shadow-lg transition hover:scale-105 md:flex";
 
 function ProductGrid({
   section,
@@ -29,257 +28,214 @@ function ProductGrid({
   section: HomeSection;
   eagerCount?: number;
 }) {
-  const [swiper, setSwiper] = useState<SwiperType | null>(null);
-  const [isBeginning, setIsBeginning] = useState(true);
-  const [isEnd, setIsEnd] = useState(true);
-  const [activeProductIndex, setActiveProductIndex] = useState(0);
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const { addItem: addToLocalCart } = useCartStore();
+  const { open: openCartDrawer } = useCartDrawer();
+  const { user } = useAuthModal();
+  const [addingProductId, setAddingProductId] = useState<string | null>(null);
 
   if (!section.products?.length) return null;
-
-  const isHandpicked = section.title.trim().toLowerCase() === "handpicked for you";
 
   const products =
     section.limit > 0
       ? section.products.slice(0, section.limit)
       : section.products;
 
-  const sync = (s: SwiperType) => {
-    setIsBeginning(s.isBeginning);
-    setIsEnd(s.isEnd);
-    setActiveProductIndex(s.realIndex);
+  const mobileColumns = Math.min(products.length, 2);
+  const tabletColumns = Math.min(products.length, 3);
+  const desktopColumns = Math.min(products.length, 5);
+  const gridColumns = `grid-cols-${mobileColumns} md:grid-cols-${tabletColumns} xl:grid-cols-${desktopColumns}`;
+
+  const viewProduct = (product: Product) => {
+    router.push(`/${product.category.slug}/${product.slug}`);
   };
 
-  const scrollable = !(isBeginning && isEnd);
+  const addProduct = async (product: Product, buyNow = false) => {
+    const stock = getProductStockOverview(product);
+    if (stock.isOutOfStock) {
+      toast.error(
+        getCartItemStockMessage(stock.item)?.message ??
+          "This product is currently unavailable.",
+      );
+      return;
+    }
+
+    // Products with variants must use the existing variant-selection flow.
+    if (product.hasVariants) {
+      viewProduct(product);
+      return;
+    }
+
+    setAddingProductId(product.id);
+    try {
+      addToLocalCart({
+        id: crypto.randomUUID(),
+        cartId: "local",
+        productId: product.id,
+        variantId: null,
+        quantity: 1,
+        product: {
+          id: product.id,
+          name: product.name,
+          slug: product.slug,
+          categoryId: product.category.id,
+          sellingPrice: Number(product.sellingPrice),
+          basePrice: Number(product.basePrice),
+          media: product.media || [],
+          allowOutOfStockOrders: product.allowOutOfStockOrders ?? false,
+          stock:
+            product.stock?.map((item: any) => ({
+              ...item,
+              lowStockThreshold: item.lowStockThreshold ?? 0,
+            })) || [],
+        },
+        variant: null,
+      });
+
+      if (user) {
+        await cartApi.addToCart({ productId: product.id, quantity: 1 });
+        await queryClient.invalidateQueries({ queryKey: ["cartApi"] });
+      }
+
+      if (buyNow) {
+        router.push("/checkout");
+        return;
+      }
+
+      toast.success("Added to cart");
+      openCartDrawer();
+    } catch {
+      toast.error("Failed to add product. Please try again.");
+    } finally {
+      setAddingProductId(null);
+    }
+  };
 
   return (
-    <section
-      className={`relative overflow-hidden pb-8 pt-8 md:pb-12 md:pt-12 lg:pb-14 lg:pt-14 ${isHandpicked ? "home-handpicked-section" : ""}`}
-      style={{ backgroundColor: isHandpicked ? "#FDFBF9" : section.backgroundColor }}
-    >
-      <div className={`relative mx-auto w-full max-w-[1600px] ${isHandpicked ? "px-5 md:px-6 lg:px-10 2xl:px-14" : "px-4 md:px-6 lg:px-10 2xl:px-14"}`}>
-        {(isHandpicked || section.showTitle || section.showSubtitle) && (
-          <div className="mb-5">
+    <section className="relative bg-white py-7 sm:py-9 lg:py-11">
+      <div className="mx-auto w-full max-w-[1600px] px-3 sm:px-5 lg:px-8 2xl:px-10">
+        {(section.showTitle || section.showSubtitle) && (
+          <div className="mb-4 sm:mb-5">
             <HomeSectionHeading
               title={section.title}
               subtitle={section.subtitle}
-              showTitle={isHandpicked || section.showTitle}
+              showTitle={section.showTitle}
               showSubtitle={section.showSubtitle}
-              textColor={isHandpicked ? "#211817" : section.textColor}
+              textColor="#211817"
               className="mb-0 max-w-none px-0"
             />
-            {isHandpicked && (
-              <div className="mt-3 flex justify-end">
-                <Link
-                  href="/shop"
-                  className="inline-flex items-center gap-1 text-[13px] font-medium tracking-wide text-[#653536] underline decoration-[#C68B83]/60 underline-offset-4"
-                >
-                  View all <span aria-hidden="true">→</span>
-                </Link>
-              </div>
-            )}
           </div>
         )}
 
-        <div className="relative">
-          {scrollable && !isBeginning && (
-            <button
-              type="button"
-              onClick={() => swiper?.slidePrev()}
-              aria-label="Previous products"
-              className={`${arrowClass} -left-5`}
-            >
-              <svg
-                className="h-5 w-5 text-black"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M15 19l-7-7 7-7"
-                />
-              </svg>
-            </button>
-          )}
+        <div className={`grid ${gridColumns} gap-x-3 gap-y-6 sm:gap-x-4 lg:gap-x-5 lg:gap-y-8`}>
+          {products.map((product, productIndex) => {
+            const image = product.media?.[0]?.url;
+            const stockOverview = getProductStockOverview(product);
+            const stockLabel = getProductStockLabel(stockOverview);
+            const basePrice = Number(product.basePrice);
+            const sellingPrice = Number(product.sellingPrice);
+            const discount =
+              basePrice > sellingPrice
+                ? Math.round(((basePrice - sellingPrice) / basePrice) * 100)
+                : 0;
+            const isAdding = addingProductId === product.id;
+            const isOutOfStock = stockOverview.isOutOfStock;
 
-          {scrollable && !isEnd && (
-            <button
-              type="button"
-              onClick={() => swiper?.slideNext()}
-              aria-label="Next products"
-              className={`${arrowClass} -right-5`}
-            >
-              <svg
-                className="h-5 w-5 text-black"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M9 5l7-7-7 7"
-                />
-              </svg>
-            </button>
-          )}
-
-          <Swiper
-            className={isHandpicked ? "home-handpicked-swiper" : ""}
-            slidesPerView="auto"
-            spaceBetween={12}
-            breakpoints={{ 768: { spaceBetween: 20 }, 1024: { spaceBetween: 24 } }}
-            initialSlide={0}
-            slidesPerGroupAuto
-            watchOverflow
-            onSwiper={(s) => {
-              setSwiper(s);
-              sync(s);
-            }}
-            onSlideChange={sync}
-            onResize={sync}
-            onUpdate={sync}
-          >
-            {products.map((product, productIndex) => {
-              const image = product.media?.[0]?.url;
-              const stockOverview = getProductStockOverview(product);
-              const stockLabel = getProductStockLabel(stockOverview);
-
-              const basePrice = Number(product.basePrice);
-              const sellingPrice = Number(product.sellingPrice);
-
-              const discount =
-                basePrice > sellingPrice
-                  ? Math.round(((basePrice - sellingPrice) / basePrice) * 100)
-                  : 0;
-
-              return (
-                <SwiperSlide key={product.id} className={isHandpicked ? HANDPICKED_SLIDE_CLASS : SLIDE_CLASS}>
-                  <div className="group relative flex h-full min-w-0 flex-col">
-                    <Link
-                      href={`/${product.category.slug}/${product.slug}`}
-                      className="flex h-full min-w-0 flex-col"
-                    >
-                    <div className={`relative aspect-[4/5] w-full overflow-hidden bg-gray-50 ${isHandpicked ? "rounded-xl" : ""}`}>
-                      {image ? (
-                        <SmartImage
-                          src={image}
-                          alt=""
-                          fill
-                          quality={60}
-                          priority={productIndex < eagerCount}
-                          loading={productIndex < eagerCount ? "eager" : "lazy"}
-                          sizes="(min-width: 1024px) 25vw, (min-width: 768px) 33vw, 48vw"
-                          draggable={false}
-                          className="object-cover object-top transition-transform duration-700 group-hover:scale-105"
-                        />
-                      ) : (
-                        <div className="flex h-full w-full items-center justify-center bg-gray-100">
-                          <span className="text-6xl font-light text-gray-400">
-                            {product.name[0]}
-                          </span>
-                        </div>
-                      )}
-
-                      <div className="absolute left-0 top-0 flex flex-col gap-2">
-                        {!stockOverview.isZeroStock && discount > 0 && (
-                          <span className="bg-main-primary/90 px-2.5 py-1 text-[11px] font-medium text-main-secondary backdrop-blur-md">
-                            {discount}% OFF
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
-                    <div
-                      className={`flex flex-1 flex-col ${isHandpicked ? "pt-2.5" : "pt-3"}`}
-                      style={{ color: section.textColor }}
-                    >
-                      <h3 className={`line-clamp-2 font-medium leading-5 tracking-tight transition-opacity group-hover:opacity-80 ${isHandpicked ? "text-[14px] md:text-[15px]" : "text-sm md:text-[15px]"}`}>
-                        {product.name}
-                      </h3>
-
-                      <div className="mt-auto flex flex-wrap items-baseline gap-x-2 pt-1">
-                        <span className={isHandpicked ? "text-[13px] font-normal tracking-normal text-[#7A6466] md:text-base md:font-semibold" : "text-base font-semibold tracking-tight"}>
-                          {stockOverview.isZeroStock
-                            ? formatMaskedPrice(sellingPrice)
-                            : `₹${sellingPrice.toLocaleString("en-IN")}`}
-                        </span>
-
-                        {!stockOverview.isZeroStock && discount > 0 && (
-                          <span className="text-xs text-stone-600 line-through">
-                            ₹{basePrice.toLocaleString("en-IN")}
-                          </span>
-                        )}
-                      </div>
-                      {stockLabel && (
-                        <p
-                          className="mt-1 min-h-4 text-[11px] font-medium leading-4 text-stone-600"
-                          aria-live="polite"
-                        >
-                          {stockLabel}
-                        </p>
-                      )}
-                    </div>
-                    </Link>
-                    <WishlistButton
-                      productId={product.id}
-                      size="sm"
-                      className="absolute right-2 top-2 z-10 h-8 w-8 border-0 bg-black/10 text-white shadow-none backdrop-blur-sm hover:bg-black/20"
-                    />
-                  </div>
-                </SwiperSlide>
-              );
-            })}
-          </Swiper>
-
-          {!isHandpicked && products.length > 4 && (
-            <div className="mt-5 hidden items-center justify-center gap-2 md:flex" aria-label="Product carousel navigation">
-              {Array.from({ length: Math.ceil(products.length / 4) }).map((_, pageIndex) => (
-                <button
-                  key={pageIndex}
-                  type="button"
-                  onClick={() => swiper?.slideTo(pageIndex * 4)}
-                  aria-label={`Show product group ${pageIndex + 1}`}
-                  aria-current={Math.floor(activeProductIndex / 4) === pageIndex ? "true" : undefined}
-                  className="flex h-11 min-w-11 shrink-0 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-900 focus-visible:ring-offset-2"
-                >
-                  <span
-                    aria-hidden="true"
-                    className={`block h-1.5 rounded-full transition-all duration-300 ${Math.floor(activeProductIndex / 4) === pageIndex ? "w-6 bg-neutral-900" : "w-1.5 bg-neutral-400 hover:bg-neutral-600"}`}
-                  />
-                </button>
-              ))}
-            </div>
-          )}
-
-          {isHandpicked && products.length > 2 && (
-            <div className="mt-4 flex items-center justify-center gap-3 md:hidden" aria-label="Product carousel navigation">
-              <span className="text-[11px] font-medium tracking-wide text-warm-gray-500">
-                Swipe to explore
-              </span>
-              <div className="flex items-center gap-1.5">
-                {Array.from({ length: Math.ceil(products.length / 2) }).map((_, pageIndex) => (
-                  <button
-                    key={pageIndex}
-                    type="button"
-                    onClick={() => swiper?.slideTo(pageIndex * 2)}
-                    aria-label={`Show product group ${pageIndex + 1}`}
-                    aria-current={Math.floor(activeProductIndex / 2) === pageIndex ? "true" : undefined}
-                    className="flex h-11 min-w-11 shrink-0 items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary focus-visible:ring-offset-2"
+            return (
+              <article key={product.id} className="group flex min-w-0 flex-col bg-white">
+                <div className="relative aspect-[3/4] w-full overflow-hidden bg-[#f5f2ee]">
+                  <Link
+                    href={`/${product.category.slug}/${product.slug}`}
+                    aria-label={`View ${product.name}`}
+                    className="absolute inset-0"
                   >
-                    <span
-                      aria-hidden="true"
-                      className={`block h-1.5 rounded-full transition-all duration-300 ${Math.floor(activeProductIndex / 2) === pageIndex ? "w-5 bg-brand-primary" : "w-1.5 bg-brand-primary/40 hover:bg-brand-primary/70"}`}
-                    />
-                  </button>
-                ))}
-              </div>
-              <span aria-hidden="true" className="text-xs text-brand-primary">→</span>
-            </div>
-          )}
+                    {image ? (
+                      <SmartImage
+                        src={image}
+                        alt={product.name}
+                        fill
+                        quality={65}
+                        priority={productIndex < eagerCount}
+                        loading={productIndex < eagerCount ? "eager" : "lazy"}
+                        sizes="(min-width: 1280px) 19vw, (min-width: 768px) 30vw, 48vw"
+                        draggable={false}
+                        className="object-cover object-top transition-transform duration-500 ease-out group-hover:scale-[1.035]"
+                      />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center bg-[#f5f2ee]">
+                        <span className="text-5xl font-light text-[#9b8d83]">
+                          {product.name[0]}
+                        </span>
+                      </div>
+                    )}
+                  </Link>
+
+                  {!stockOverview.isZeroStock && discount > 0 && (
+                    <span className="pointer-events-none absolute left-0 top-0 z-10 bg-[#762638] px-2.5 py-1.5 text-[10px] font-semibold tracking-wide text-white sm:text-xs">
+                      {discount}% OFF
+                    </span>
+                  )}
+
+                  <WishlistButton
+                    productId={product.id}
+                    size="sm"
+                    className="absolute right-2 top-2 z-10 h-8 w-8 border-0 bg-white/95 text-[#762638] shadow-sm transition-transform hover:scale-105"
+                  />
+                </div>
+
+                <div className="flex flex-1 flex-col pt-2 sm:pt-2.5">
+                  <Link href={`/${product.category.slug}/${product.slug}`}>
+                    <h3 className="line-clamp-2 min-h-[2.4em] text-[12px] font-medium leading-[1.25] tracking-tight text-[#211817] transition-colors group-hover:text-[#762638] sm:text-sm">
+                      {product.name}
+                    </h3>
+                  </Link>
+
+                  <div className="mt-1 flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+                    <span className="text-[13px] font-semibold tracking-tight text-[#762638] sm:text-base">
+                      {stockOverview.isZeroStock
+                        ? formatMaskedPrice(sellingPrice)
+                        : `₹${sellingPrice.toLocaleString("en-IN")}`}
+                    </span>
+                    {!stockOverview.isZeroStock && discount > 0 && (
+                      <span className="text-[10px] text-stone-500 line-through sm:text-xs">
+                        ₹{basePrice.toLocaleString("en-IN")}
+                      </span>
+                    )}
+                  </div>
+
+                  {stockLabel && (
+                    <p className="mt-1 min-h-4 text-[10px] font-medium leading-4 text-[#8a5b43] sm:text-[11px]" aria-live="polite">
+                      {stockLabel}
+                    </p>
+                  )}
+
+                  <div className="mt-2 grid grid-cols-2 gap-1.5 sm:mt-3 sm:gap-2">
+                    <button
+                      type="button"
+                      disabled={isAdding || isOutOfStock}
+                      onClick={() => addProduct(product)}
+                      className="inline-flex min-h-9 items-center justify-center gap-1 border border-[#762638] px-1.5 text-[10px] font-semibold text-[#762638] transition-colors hover:bg-[#762638] hover:text-white disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-10 sm:gap-1.5 sm:px-2 sm:text-xs"
+                      aria-label={`Add ${product.name} to cart`}
+                    >
+                      <ShoppingCart size={13} />
+                      <span>{isAdding ? "Adding…" : "Add to Cart"}</span>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isAdding || isOutOfStock}
+                      onClick={() => addProduct(product, true)}
+                      className="inline-flex min-h-9 items-center justify-center gap-1 bg-[#762638] px-1.5 text-[10px] font-semibold text-white transition-colors hover:bg-[#5d1d2c] disabled:cursor-not-allowed disabled:opacity-50 sm:min-h-10 sm:gap-1.5 sm:px-2 sm:text-xs"
+                      aria-label={`Buy ${product.name} now`}
+                    >
+                      <Zap size={13} />
+                      <span>Buy Now</span>
+                    </button>
+                  </div>
+                </div>
+              </article>
+            );
+          })}
         </div>
       </div>
     </section>
