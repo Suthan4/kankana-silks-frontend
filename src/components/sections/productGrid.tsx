@@ -42,10 +42,21 @@ function ProductGrid({
       ? section.products.slice(0, section.limit)
       : section.products;
 
-  const mobileColumns = Math.min(products.length, 2);
-  const tabletColumns = Math.min(products.length, 3);
-  const desktopColumns = Math.min(products.length, 5);
-  const gridColumns = `grid-cols-${mobileColumns} md:grid-cols-${tabletColumns} xl:grid-cols-${desktopColumns}`;
+  // Keep Tailwind class names statically detectable. The final row always
+  // expands to the available width (e.g. four products use four columns).
+  const gridColumns = [
+    products.length === 1 ? "grid-cols-1" : "grid-cols-2",
+    products.length >= 3 ? "md:grid-cols-3" : products.length === 2 ? "md:grid-cols-2" : "md:grid-cols-1",
+    products.length >= 5
+      ? "xl:grid-cols-5"
+      : products.length === 4
+        ? "xl:grid-cols-4"
+        : products.length === 3
+          ? "xl:grid-cols-3"
+          : products.length === 2
+            ? "xl:grid-cols-2"
+            : "xl:grid-cols-1",
+  ].join(" ");
 
   const viewProduct = (product: Product) => {
     router.push(`/${product.category.slug}/${product.slug}`);
